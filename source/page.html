@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEC Kovilpatti in 3D</title>
+<meta name="claude:search" content="Interactive 3D model of the National Engineering College campus at Kovilpatti. Fly over, walk through or take a guided tour of the main block, library, auditorium, departments, hostels and grounds, and change the time of day. Opens on a title page with a drawing of the main block that lights up while it loads. Unofficial fan-made campus map and virtual tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{--paper:#fdf5ea;--ink:#232c63;--soft:#5b6190;--rose:#e8b4bd;--line:#ecd9d2;--gold:#a86f10}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfa58c}
+body{font:500 16px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+h1{margin:0;font-size:clamp(22px,3vw,34px);line-height:1.05;font-weight:700}
+header{position:fixed;left:18px;top:16px;max-width:min(420px,calc(100vw - 36px));color:#fff;text-shadow:0 1px 10px #000a,0 0 2px #0008;pointer-events:none}
+header p{margin:4px 0 0;font-size:15px}
+header .by{margin-top:8px;line-height:1.25}
+#dock{position:fixed;left:50%;bottom:16px;translate:-50% 0;display:flex;gap:6px;align-items:center;background:var(--paper);border-radius:14px;padding:6px;max-width:calc(100vw - 20px);box-shadow:0 8px 30px #0005}
+#dock button{min-height:44px;padding:0 14px;border-radius:9px;font-weight:600;white-space:nowrap}
+#dock button:hover{background:#f6e3df}
+#dock button[aria-pressed=true],#dock button[aria-expanded=true]{background:var(--ink);color:#fff}
+#dock label{display:flex;align-items:center;gap:10px;padding:0 10px;border-inline:1px solid var(--line);white-space:nowrap;font-weight:600}
+#clock{width:4.6em;font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:clamp(90px,16vw,200px);height:44px;accent-color:var(--ink);margin:0}
+.panel{position:fixed;right:16px;top:16px;width:min(330px,calc(100vw - 32px));max-height:calc(100dvh - 110px);overflow:auto;background:var(--paper);border-radius:14px;padding:14px;box-shadow:0 8px 30px #0005}
+.panel[hidden]{display:none}
+.panel h2{margin:0 0 6px;font-size:20px}
+.panel p{margin:0 0 8px;font-size:14px;color:var(--soft)}
+#places button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:9px;min-height:44px}
+#places button:hover{background:#f6e3df}
+#places b,#fx b{display:block;font-weight:600}
+#places small,#fx small{display:block;font-size:14px;color:var(--soft);line-height:1.25}
+#fx label{display:flex;gap:12px;align-items:flex-start;padding:8px 4px;border-top:1px solid var(--line);cursor:pointer}
+#fx input{width:22px;height:22px;accent-color:var(--ink);flex:none;margin:2px 0 0}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tags button{position:absolute;left:0;top:0;pointer-events:auto;background:var(--paper);border-radius:7px;padding:3px 9px;font-size:14px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px #0005;transition:opacity .2s}
+#tags button::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:12px;background:var(--paper)}
+#cap{position:fixed;left:50%;bottom:86px;translate:-50% 0;text-align:center;color:#fff;text-shadow:0 1px 8px #000c,0 0 2px #000;max-width:min(560px,92vw);pointer-events:none;opacity:0;transition:opacity .5s}
+#cap b{display:block;font-size:26px;line-height:1.1}
+#pad{position:fixed;right:14px;bottom:84px;display:none;grid-template:repeat(2,54px)/repeat(3,54px);gap:6px}
+#pad button{background:var(--paper);border-radius:12px;font-size:22px;touch-action:none;user-select:none}
+#pad button:first-child{grid-column:2}#pad button:nth-child(2){grid-column:1}
+/* intro: title page over a drawing of the main block, then over the live campus */
+.intro header,.intro #dock,.intro #tags,.intro #cap{visibility:hidden}
+#load{position:fixed;inset:0;z-index:9;overflow:hidden;color:var(--ink);transition:color .9s,opacity .7s}
+#load.gone{opacity:0;pointer-events:none}
+#art,#veil{position:absolute;inset:0;transition:opacity 1.4s}
+#art{background:linear-gradient(#e8b4bd 30%,#f6cfae)}
+#art svg{position:absolute;left:50%;bottom:0;translate:-50% 0;width:min(max(100vw,980px),155vh);height:auto;overflow:visible;display:block}
+#art .w{fill:#2b3268;transition:fill .5s}#art .w.on{fill:#ffc95c}
+#veil{opacity:0;background:linear-gradient(90deg,#141a45e6,#141a4599 38%,#141a4500 68%)}
+.ready #art{opacity:0}.ready #veil{opacity:1}#load.ready{color:#fff}
+#hero{position:absolute;inset:0;padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;align-items:flex-start}
+#hero h1{font-size:clamp(40px,6.4vw,84px);line-height:.98;max-width:9.5em;text-wrap:balance}
+#hero h1 span{display:block;font-size:.5em;font-weight:600;margin-top:.2em}
+#hero p{margin:16px 0 0;font-size:clamp(17px,1.6vw,21px);max-width:30em;line-height:1.35}
+#hero .by{line-height:1.3}.by b{font-weight:700}
+#go,#step{margin-top:28px!important}
+#go{display:none;flex-wrap:wrap;gap:10px}
+.ready #go{display:flex;animation:rise .7s both}.ready #step{display:none}
+#go button{min-height:54px;padding:0 24px;border-radius:12px;font-size:18px;font-weight:700;color:#fff;background:#141a4566;box-shadow:inset 0 0 0 2px #fff}
+#go button:hover{background:#fff;color:var(--ink)}
+#go button:first-child{background:#c4473d;box-shadow:none}#go button:first-child:hover{background:#a93930;color:#fff}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+@media(max-width:700px){#veil{background:linear-gradient(#141a45e6,#141a4580 45%,#141a4500 62%,#141a45cc)}
+ #go{margin-top:auto!important;width:100%;flex-direction:column;padding-bottom:12px}#go button{width:100%}}
+@media(prefers-reduced-motion:reduce){#load,#art,#veil,#art .w{transition:none}.ready #go{animation:none}}
+@media(max-width:700px){
+ #dock{flex-wrap:wrap;justify-content:center;width:calc(100vw - 20px);bottom:10px}
+ #dock label{order:9;border:0;width:100%;justify-content:center}#dock input{flex:1;width:auto}
+ #dock{gap:2px}#dock button{padding:0 clamp(6px,2.3vw,11px);font-size:15px}#cap{bottom:140px}#pad{bottom:140px}.panel{max-height:calc(100dvh - 170px)}
+}
+.pad #cap{bottom:270px;background:#141a45d9;border-radius:12px;padding:8px 16px;width:max-content}
+/* very small phones */
+@media(max-width:374px){#dock{padding:5px}#dock button{padding:0 5px;font-size:14px;flex:1 1 auto}#hero h1{font-size:36px}header p{font-size:14px}}
+/* phones held sideways */
+@media(max-height:480px){
+ header{left:12px;top:8px;max-width:60vw}header h1{font-size:20px}header p{font-size:13px}header p:not(.by){display:none}header .by{margin-top:2px}
+ #dock{flex-wrap:nowrap;width:auto;bottom:6px;padding:4px;gap:2px}#dock button{padding:0 clamp(6px,1.4vw,14px);font-size:15px}
+ #dock label{order:0;width:auto;padding:0 6px;gap:6px}#dock input{flex:none;width:clamp(60px,14vw,140px)}
+ .panel{top:8px;right:8px;max-height:calc(100dvh - 72px)}#cap,.pad #cap{bottom:66px}.pad #cap{left:36%;max-width:50vw}#cap b{font-size:20px}#pad{bottom:66px;right:8px}
+ #hero{padding:16px 24px;overflow:auto}#hero h1{font-size:32px}#hero p{font-size:16px;margin-top:8px}
+ #go,#step{margin-top:14px!important}#go{width:auto;flex-direction:row;padding:0}#go button{width:auto;min-height:46px;padding:0 16px;font-size:16px}#art svg{opacity:.35}}
+/* large monitors and TVs: the whole interface grows */
+@media(min-width:2000px) and (min-height:1000px){header,#dock,.panel,#cap,#pad,#hero{zoom:1.4}.panel{max-height:calc(100dvh/1.4 - 110px)}#tags button{font-size:20px;padding:5px 13px}}
+@media(min-width:3000px) and (min-height:1600px){header,#dock,.panel,#cap,#pad,#hero{zoom:2}.panel{max-height:calc(100dvh/2 - 110px)}#tags button{font-size:28px;padding:7px 18px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="intro">
+<div id="tags"></div>
+<header><h1>National Engineering College, Kovilpatti</h1><p>Unofficial 3D model. Drag to look around, scroll or pinch to zoom.</p><p class="by"><b>Created by Mano Sathiya Moorthi</b><br>Student, AI &amp; DS Department</p></header>
+<div id="cap" aria-live="polite"><b></b><span></span></div>
+<div id="pad"><button data-k="KeyW" aria-label="Forward">↑</button><button data-k="KeyA" aria-label="Left">←</button><button data-k="KeyS" aria-label="Back">↓</button><button data-k="KeyD" aria-label="Right">→</button></div>
+<section class="panel" id="places" hidden><h2>Places</h2><p>Building outlines and roads: © OpenStreetMap contributors. Block names: the college's 2024 campus video. EEE, library, Admin Block, hostels and sports grounds are placed from Esri and Google satellite imagery; department entrances and the small courts behind the library are estimated.</p><div></div></section>
+<section class="panel" id="fx" hidden><h2>Eight techniques</h2><p>Switch each one off to see what it adds.</p><div></div></section>
+<nav id="dock">
+<button id="bFly" aria-pressed="true">Fly</button><button id="bWalk" aria-pressed="false">Walk</button><button id="bTour" aria-pressed="false">Tour</button>
+<label><span id="clock"></span><input id="hour" type="range" min="6" max="21" step="0.05" aria-label="Time of day"></label>
+<button id="bPlaces" aria-expanded="false">Places</button><button id="bFx" aria-expanded="false">Effects</button><button id="bTags" aria-pressed="true">Names</button>
+</nav>
+<section id="load" aria-label="Introduction">
+<div id="art" aria-hidden="true"></div><div id="veil"></div>
+<div id="hero"><h1>National Engineering College<span>Kovilpatti, in 3D</span></h1>
+<p>An unofficial 3D model. Fly over the campus, walk its roads or take the guided tour.</p>
+<p class="by"><b>Created by Mano Sathiya Moorthi</b><br>Student, AI &amp; DS Department</p>
+<p id="step" role="status">Loading the 3D engine</p>
+<div id="go"><button data-go="fly">Explore the campus</button><button data-go="tour">Take the tour</button><button data-go="walk">Walk around</button></div></div>
+</section>
+<script>
+// The drawing: the main block, with windows that light up as the campus is built
+{const r=(x,y,w,h,f,c='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${c?`class="${c}"`:`fill="${f}"`}/>`;let s='';
+s+='<circle cx="930" cy="120" r="74" fill="#ffe3a8"/><path d="M-4000 330H0Q160 250 330 300T700 270T1200 310H5200V480H-4000Z" fill="#d99aa6"/>';
+for(const x0 of[70,730]){s+=r(x0,190,400,220,'#f8e6d3')+r(x0-6,180,412,14,'#d98d98');
+ for(let f=0;f<3;f++){s+=r(x0,262+f*70,400,7,'#e0a0a8');for(let b=0;b<8;b++){const x=x0+12+b*49;s+=r(x-8,194,6,216,'#e0a0a8')+r(x,210+f*70,16,38,'','w')+r(x+20,210+f*70,16,38,'','w')+r(x-2,204+f*70,40,5,'#fff')}}}
+s+=r(470,150,260,260,'#fbeedd')+r(470,150,14,260,'#d98d98')+r(716,150,14,260,'#d98d98')+'<path d="M452 152 540 84h120l88 68Z" fill="#c4473d"/>'+r(566,62,68,24,'#fbeedd')+'<path d="M552 64 600 36l48 28Z" fill="#c4473d"/>';
+s+='<text x="600" y="190" text-anchor="middle" font-size="21" font-weight="700" textLength="214" lengthAdjust="spacingAndGlyphs" fill="#232c63">NATIONAL ENGINEERING COLLEGE</text>';
+for(let i=0;i<6;i++)for(let j=0;j<2;j++)s+=r(500+i*35,208+j*46,24,34,'','w');
+s+='<path d="M478 336 500 304h200l22 32Z" fill="#c4473d"/>'+r(490,336,16,74,'#d98d98')+r(694,336,16,74,'#d98d98')+r(552,340,96,70,'#232c63')+r(530,402,140,8,'#cbb7a4');
+for(const x of[104,202,300,398,456,744,802,900,998,1096])s+=`<path d="M${x} 236C${x+17} 300 ${x+19} 380 ${x+9} 412H${x-9}C${x-19} 380 ${x-17} 300 ${x} 236Z" fill="#2f5a3a"/>`;
+s+=r(-4000,410,9200,70,'#232c63')+'<path d="M540 480 575 410h50l35 70Z" fill="#5b6190"/>';
+document.getElementById('art').innerHTML=`<svg viewBox="0 0 1200 480" preserveAspectRatio="xMidYMax slice">${s}</svg>`;
+const w=[...document.querySelectorAll('#art .w')].map((e,i)=>[(i*61)%109,e]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);
+window.introLight=k=>w.forEach((e,i)=>e.classList.toggle('on',i<w.length*k));introLight(.06)}
+</script>
+<script>addEventListener('error',e=>{const s=document.getElementById('step');if(s)s.textContent='The scene could not start: '+(e.message||'the 3D engine did not load. Check the internet connection and reload.')},true)</script>
+<script type="module">
+/*__CODE__*/
+</script>
+</body>
+</html>
