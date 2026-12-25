@@ -239,7 +239,8 @@ const ngon=(x,z,q,n=12)=>Array.from({length:n},(_,i)=>[x+cos(i/n*2*PI)*q,z+sin(i
 function patch(pts,y,m){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1]))),g=new THREE.ShapeGeometry(s,24);g.rotateX(-PI/2);return addMesh(g,m,false).position.y=y}
 function lowWall(pts,h,w,m,close=true){pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];if(!close&&i===pts.length-1)return;const L=hypot(b[0]-a[0],b[1]-a[1]);new Fr((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(a[1]-b[1],b[0]-a[0])).box(m,0,h/2,0,L+w*.8,h,w)})}
 // Garden in front of the Tech Park. Shapes and positions from satellite imagery; planting and walls from the Innovation Centre's video.
-const FOUNTAIN=[-23.6,15.5];
+// The fountain stands on the centre line of the entrance (as a student of the college described), where a curved wall with urns shows in the video.
+const FOUNTAIN=new Fr(-12.85,2.95,WEST).at(0,12.4);
 function techPark(){
   const[cx,cz]=FOUNTAIN,F=new Fr(cx,cz,WEST);
   const kite=[[-27.6,12.2],[-23.8,9.7],[-20.9,11.3],[-21.1,17.2],[-22.2,19.3],[-24.4,21],[-27.6,17.6]],pool=[[-25.7,14.6],[-23,12.4],[-21.5,12.4],[-21.7,17],[-22.8,18.9],[-25.7,15.9]];
@@ -249,18 +250,21 @@ function techPark(){
   patch(lawn,.12,M.lawn);lowWall(lawn,.32,.26,M.stone);
   patch(kite,.2,M.lawn);lowWall(kite,.6,.34,M.stone);
   patch(bed,.34,M.soil);lowWall(bed,.5,.3,M.stone);
-  // pool with a round two-bowl fountain
-  patch(pool,.42,M.pool);lowWall(pool,.55,.28,M.white);
+  // side garden: paved kite with one round bush
+  patch(pool,.24,M.paver);lowWall(pool,.34,.2,M.stone);shrubs.push([-23.7,15.5,1.5,.15]);
+  // round pool with a two-bowl fountain, straight in front of the entrance, and two stone urns on its wall
+  disk([cx,cz],2.6,M.pool,.42);lowWall(ngon(cx,cz,2.6,28),.6,.3,M.stone);
+  for(const s of[-1,1]){const x=s*2.1,z=-1.75;F.cyl(M.stone,x,.75,z,.16,.4);F.cyl(M.stone,x,1.05,z,.3,.24);F.cyl(M.stone,x,1.2,z,.38,.08);shrubs.push([...F.at(x,z),.4,1.15])}
   F.cyl(M.stone,0,.4,0,1.05,.8);F.cyl(M.white,0,.85,0,1.2,.14);F.cyl(M.pool,0,.93,0,1.05,.03);F.cyl(M.white,0,1.35,0,.17,.95);F.cyl(M.white,0,1.85,0,.62,.12);F.cyl(M.pool,0,1.92,0,.52,.03);
   lightsAt.push([cx,cz,2.4]);
   // palm clumps in round beds, clipped bushes and flowers
-  for(const[x,z]of[[-28.2,-.6],[-28.4,6.4]]){disk([x,z],1.8,M.soil,.2);lowWall(ngon(x,z,1.8,18),.34,.2,M.white);for(let i=0;i<5;i++)palms.push([x+cos(i*1.26)*.8,z+sin(i*1.26)*.8,.52+.09*(i%3)])}
-  for(const[x,z,s]of[[-28.9,20.6,1.5],[-26.1,20.9,1.1],[-22.4,11.6,1],[-33,16.8,1.2],[-32,-3.6,1.3]])shrubs.push([x,z,s,.2]);
+  for(const[x,z]of[[-28,-1.9],[-28.6,8.4]]){disk([x,z],1.8,M.soil,.2);lowWall(ngon(x,z,1.8,18),.34,.2,M.white);for(let i=0;i<5;i++)palms.push([x+cos(i*1.26)*.8,z+sin(i*1.26)*.8,.52+.09*(i%3)])}
+  for(const[x,z,s]of[[-28.9,20.6,1.5],[-26.1,20.9,1.1],[-22.4,11.6,1],[-33,16.8,1.2]])shrubs.push([x,z,s,.2]);
   for(let i=0;i<34;i++){const x=rr(-30,-25.4),z=rr(18.6,21.8);if(inPoly(x,z,bed)){shrubs.push([x,z,rr(.35,.6),.25]);blooms.push([x+.2,z,.75])}}
-  for(let i=0;i<13;i++){const z=-3.2+i*.95;shrubs.push([-22.4-z*.075,z,rr(.5,.75),.1])}
-  trees.push([-33.4,11.6,.85],[-32.2,2.2,.7]);for(const[x,z]of[[-15,12],[-15.5,20],[-16,27],[-13,-8]])keepOut.push([x,z,8.5]);
+  for(let i=0;i<13;i++){const z=-3.2+i*.95;if(abs(z-cz)<3.4)continue;shrubs.push([-22.4-z*.075,z,rr(.5,.75),.1])}
+  trees.push([-33.4,11.6,.85],[-32.6,-3.4,.7]);for(const[x,z]of[[-15,12],[-15.5,20],[-16,27],[-13,-8]])keepOut.push([x,z,8.5]);
   zones.push([new Fr(-26,9,EAST),16,11],[new Fr(-23,-8.5,EAST),4.5,14],[new Fr(-20,27,EAST),5,7],[new Fr(-21,38.6,EAST),5,4]);
-  place('Tech Park fountain','Fountain garden in front of the K.R. Innovation Centre, beside the Cafeteria road.',cx,cz,4,{a:SOUTH-.75,d:21,e:.36,t:1.7,o:.05});
+  place('Tech Park fountain','Fountain garden in front of the K.R. Innovation Centre, facing the entrance.',cx,cz,4,{a:WEST+.12,d:19,e:.27,t:2.4,o:0});
 }
 
 /* ---------- the campus ---------- */
