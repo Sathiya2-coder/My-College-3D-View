@@ -327,21 +327,27 @@ function buildCampus(){
     place('Mechanical Engineering','Department started in 1984. Two-storey U-shaped block with the CAD, CNC, metrology, dynamics and hydraulics labs.',f.at(0,2)[0],f.at(0,2)[1],T+3,{a:EAST,d:74,e:.46,t:3,o:.5});
   }
   {dept(332,{floors:2,fh:3.9,style:'square'},[-24.15,38.05,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60});const H=dept(331,{floors:4,fh:3.6,style:'square'},[-20.6,2.6,WEST,'K.R. INNOVATION CENTRE',11,3.2],'K.R. Innovation Centre','Innovation and incubation block, marked R&D and Placements in the college video.',{e:.3})[1];void H}
-  // AI & DS: entrance copied from the department's 2025 photo (blue board on a canopy, open stair bay, pink piers)
+  // AI & DS: entrance copied from the department's 2025 photo (blue board on a canopy, open stair bay, pink piers).
+  // Outline traced from Google satellite imagery and fitted to OpenStreetMap. Two floors: its shadow matches the two-storey Mechanical block.
+  // The door is mid-way along the north side: GPS stamps on the department's photos, and the porch roof visible from above.
   {
-    const f=new Fr(-169,107.6,NORTH),fh=3.8,H=building({poly:B[333],floors:3,fh,style:'square',gaps:[[f.x,f.z,4.6]]}),T=H+1.5;
+    const poly=[[-205.1,103.2],[-158.9,108.8],[-160.3,121],[-179.5,118.8],[-180.2,125.3],[-167.4,126.6],[-169,138.8],[-204.5,134.6],[-202.8,122.1],[-193.1,123.2],[-192.3,117.2],[-206.5,115.3]];
+    const f=new Fr(-178.3,106.45,NORTH),fh=3.7,H=building({poly,floors:2,fh,style:'square',tanks:0,gaps:[[f.x,f.z,4.6]]}),T=H+1.5;
+    building({poly:[[-179.7,119.2],[-173,120],[-173.6,125.8],[-180.1,125]],floors:1,fh:3.7,style:'blank',tanks:0});
+    building({poly:[[-201.7,118],[-194.5,118.8],[-194.7,120.9],[-201.9,120.2]],floors:1,fh:2.6,style:'blank',wall:M.white,roof:M.white,tanks:0});
+    {const q=new Fr(-191.4,122.6,EAST);q.box(M.white,0,H+1.1,0,3.4,2.2,2.6);q.cyl(M.tank,0,H+3,0,.95,1.6);const w=new Fr(-175.7,136,EAST);w.box(M.white,0,H+.5,0,1.2,1,2.2);w.cyl(M.tank,0,H+1.7,-.2,.6,1.3)}
     f.box(M.cream,0,T/2,-.4,9.6,T,1);for(const s of[-1,1])f.box(M.cream,s*4,T/2,1.1,2.2,T,2.4);f.box(M.pink,0,T+.12,.9,10.4,.32,3.4);
     for(const s of[-1,1])f.box(M.pink,s*2.65,T/2,1.5,.6,T,1.9);
-    for(let k=1;k<3;k++){const y=k*fh;f.box(M.cream,0,y+.7,1.3,4.8,1.5,1.5);f.box(M.pink,0,y+1.5,1.5,4.8,.18,1.7);f.box(M.dark,0,y+2.6,.12,4.7,2.1,.1);f.box(M.glass,0,y+2.5,.2,2.6,1.5,.08,0,0,1);
+    for(let k=1;k<2;k++){const y=k*fh;f.box(M.cream,0,y+.7,1.3,4.8,1.5,1.5);f.box(M.pink,0,y+1.5,1.5,4.8,.18,1.7);f.box(M.dark,0,y+2.6,.12,4.7,2.1,.1);f.box(M.glass,0,y+2.5,.2,2.6,1.5,.08,0,0,1);
       f.box(M.steel,0,y+1.95,2,4.7,.05,.05);f.box(M.steel,0,y+1.75,2,4.7,.04,.04)}
     f.box(M.cream,0,T-1,1.3,4.8,2,1.5);sign(f,'AI & DS',0,T-1,2.1,1.15,'#24358c',{depth:5});
     f.box(M.white,0,3.75,3.1,9.8,1.35,3);signboard(f,['ARTIFICIAL INTELLIGENCE','& DATA SCIENCE'],0,3.8,4.62,9.7,1.7,.78);
     f.box(M.dark,0,1.6,.2,4.6,3,.12);f.box(M.glass,0,1.7,.28,3.4,2.6,.06,0,0,1.5);f.box(M.blue,3.7,1.9,2.34,.6,.9,.05);f.box(M.white,4.45,1.9,2.34,.6,.9,.05);
     for(let i=0;i<3;i++)f.box(M.stone,0,.1+i*.15,3.4-i*.5,5,.16,1.6);
     f.box(M.lamp,0,3.04,3,1.6,.08,.3);lightsAt.push([...f.at(0,3.2),2.7]);
-    slab(f,0,8,14,8,M.paver,.09);for(const s of[-1,1]){f.box(M.lawn,s*8.6,.12,7,4,.2,5);for(let i=0;i<8;i++)shrubs.push([...f.at(s*8.6+rr(-1.6,1.6),7+rr(-2,2)),rr(.4,.65),.8])}
-    keepOut.push([...f.at(0,8),11],[...f.at(0,22),11],[...f.at(0,36),9]);
-    place('AI and Data Science','B.Tech department opened in 2022, with AI, deep learning and data analytics labs. H-shaped block between ECE and EEE.',f.x,f.z,T+3,{a:f.a,d:36,e:.18,t:6,o:-.12});
+    slab(f,0,8,14,8,M.paver,.09);slab(f,-9.4,11,5.2,3,M.paver,.09);for(const s of[-1,1]){f.box(M.lawn,s*8.6,.12,7,4,.2,5);for(let i=0;i<8;i++)shrubs.push([...f.at(s*8.6+rr(-1.6,1.6),7+rr(-2,2)),rr(.4,.65),.8])}
+    keepOut.push([...f.at(0,8),10],[...f.at(-10,12),7],[...f.at(-14,22),9],[...f.at(-18,34),8]);
+    place('AI and Data Science','B.Tech department opened in 2022, with AI, deep learning and data analytics labs. Two-storey H-shaped block between ECE and EEE.',f.x,f.z,T+3,{a:f.a,d:42,e:.62,t:3,o:-.5});
   }
   // Autonomous Block: long wing, glazed stair and a raised corner over an open porch
   {
