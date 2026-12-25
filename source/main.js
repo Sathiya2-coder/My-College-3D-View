@@ -11,6 +11,10 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 /* Units are metres. x = east, z = south, y = up.
    OSM holds real building footprints and roads, (c) OpenStreetMap contributors, ODbL. */
 const OSM=/*__OSM__*/;
+// Two campus roads OpenStreetMap does not have. A student described the first; satellite imagery shows its tree line and both ends.
+OSM.campus.push(
+  [[-162.3,94],[-157.5,96.2],[-150,97],[-143,97.7],[-84.3,104.4],[-56,107.6],[-46.6,108.4]],   // AI & DS, along the front of EEE, to the CSE side
+  [[-44.5,20.1],[-44.3,40],[-45.4,75],[-46.6,108.4],[-47.6,119]]);                              // cafeteria junction down to the CSE forecourt
 
 const $=id=>document.getElementById(id);
 const {PI,sin,cos,hypot,atan2,min,max,abs,round,floor}=Math;
@@ -298,6 +302,7 @@ function buildCampus(){
 
   dept(330,{e:{wall:M.grey}},[-174.4,58.6,EAST,'ECE',11,2.4],'Electronics and Communication','Department started in 1984. L-shaped block with a grey entrance tower.',{d:100});
   roofWell(-86.8,131.8,11.1,1.6,3.6);roofWell(-81.7,132.2,11.1,1.6,3.6);
+  slab(new Fr(-84.3,116.2,NORTH),0,5.5,11,5,M.paver,.05);
   dept('EEE',{hole:[[-133.1,123.4],[-93.1,127.9],[-93.9,133.9],[-133.7,130.1]]},[-84.3,116.2,NORTH,'EEE'],'Electrical and Electronics','Department started in 1994. Outline traced from satellite imagery.',{d:95,e:.5});
   // CSE: three ribbon-window floors under a terracotta roof, with a glazed entrance tower and forecourt
   {
@@ -665,7 +670,7 @@ function buildFlags(){for(const[x,z,a,h,c,s]of flags){const f=new Fr(x,z,a);f.cy
   const m=surf(c,{rough:.8,vary:.05,bump:.001,side:THREE.DoubleSide,vert:`float fx=position.x;transformed.z+=sin(fx*4.5-uTime*4.+${rr(0,6).toFixed(2)})*.16*fx;transformed.y-=fx*fx*.16;`}),o=addMesh(g,m);o.position.set(x,h-.55*s,z);o.rotation.y=a+.5}}
 let pools;const lampPts=[],bulbs=[];
 function buildLamps(){
-  campusPaths.forEach(p=>{for(let s=12,i=0;s<p.L;s+=26,i++){const o=i%2?4.6:-4.6,q=p.at(s,o);if(solids.some(b=>inPoly(q[0],q[1],b.poly)))continue;const f=new Fr(q[0],q[1],q[2]+(o>0?-PI/2:PI/2)*-1);
+  campusPaths.forEach(p=>{for(let s=12,i=0;s<p.L;s+=26,i++){const o=i%2?4.6:-4.6,q=p.at(s,o);if(roadD(q[0],q[1])<4||solids.some(b=>inPoly(q[0],q[1],b.poly)))continue;const f=new Fr(q[0],q[1],q[2]+(o>0?-PI/2:PI/2)*-1);
     f.cyl(M.steel,0,3,0,.06,6);const d=o>0?-1:1,c=p.at(s,o*.72);put(boxes,M.steel,(q[0]+c[0])/2,5.95,(q[1]+c[1])/2,q[2],0,0,abs(o)*.3,.06,.06);put(boxes,M.lamp,c[0],5.9,c[1],q[2],0,0,.75,.1,.3);void d;lampPts.push([c[0],c[1],5.6])}});
   for(const l of lightsAt)lampPts.push(l);
   const g=new THREE.PlaneGeometry(1,1);g.rotateX(-PI/2);
