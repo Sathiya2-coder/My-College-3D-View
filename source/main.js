@@ -219,6 +219,13 @@ function signboard(f,lines,x,y,z,w,h,size){
 }
 const local=(f,pts)=>pts.map(p=>f.at(p[0],p[1]));
 
+// open shelter: flat roof on posts
+function shelter(x,z,w,d,h=3,m=M.steel,a=EAST-PI/2){const f=new Fr(x,z,a);f.box(m,0,h,0,w,.16,d);const n=max(1,round(w/5));for(let i=0;i<=n;i++)for(const s of[-1,1])f.cyl(M.steel,(i/n-.5)*(w-.5),h/2,s*(d/2-.25),.07,h);keepOut.push([x,z,max(d,4)/2+3]);for(const s of[-1,1])keepOut.push([...f.at(s*w*.36,0),d/2+3])}
+// raised room or light well on a roof
+const roofRoom=(x,z,y,w,d,h=2.6,m=M.cream,a=EAST-PI/2)=>{const f=new Fr(x,z,a);f.box(m,0,y+h/2,0,w,h,d);f.box(M.pink,0,y+h,0,w+.3,.16,d+.3)};
+const roofWell=(x,z,y,w,d)=>{const f=new Fr(x,z,EAST-PI/2);f.box(M.white,0,y+.3,0,w+.5,.6,d+.5);f.box(M.dark,0,y+.32,0,w,.6,d)};
+const ngon=(x,z,q,n=12)=>Array.from({length:n},(_,i)=>[x+cos(i/n*2*PI)*q,z+sin(i/n*2*PI)*q]);
+
 /* ---------- the campus ---------- */
 function buildCampus(){
   const B=OSM.b;
@@ -245,15 +252,19 @@ function buildCampus(){
     for(let i=0;i<26;i++)shrubs.push([...f.at(rr(-6,6),20+rr(-2,2)),rr(.5,.8),.9]);
     // ashoka columns along the front, as in the photographs
     for(const s of[-1,1])for(let i=0;i<8;i++)if(i%4!==3)ashoka.push([...f.at(s*(12.5+i*3),3.4+rr(-.3,.3)),rr(.85,1.2)]);
+    // light well, white annex in the court and the long white shed towards IT, all seen from above
+    roofWell(-76.3,-34,H,3,9.5);building({poly:[[-76.9,-50.3],[-71.3,-49.7],[-72.2,-40.4],[-77.8,-41]],floors:2,fh:3.9,style:'blank',wall:M.white,roof:M.white,tanks:0});
+    shelter(-69,-15.6,33,5.4,3.2,M.white);
     // solar on the north half
     solarField(f.sub(20,-6.5),H,24,8);solarField(new Fr(-56,-120,NORTH),H,22,6);
     for(let i=0;i<3;i++)for(const s of[-1])parked.push(['car',...f.at(s*(16+i*3.4),12),f.a+PI]);
     place('Main block','The First Year block, home of Science and Humanities. The college opened in 1984.',f.x,f.z,19,{d:66,e:.34,o:-.12,t:7});
     lightsAt.push([...f.at(-15,7),5],[...f.at(15,7),5]);
   }
-  // Central Library: elongated octagon inside the court (placed from drone photos)
+  // Central Library: two pointed lobes side by side. Outline traced from Google satellite imagery, front from photographs
   {
-    const f=new Fr(-113,-87,EAST),w=28,d=50,c=9,poly=local(f,[[-w+c,0],[w-c,0],[w,-c],[w,-d+c],[w-c,-d],[-w+c,-d],[-w,-d+c],[-w,-c]]),H=10.4;
+    const f=new Fr(-116.5,-80.4,PI/2-.087),H=10.4,
+      poly=[[-164.4,-98.5],[-143.2,-108.2],[-134,-101.2],[-128.8,-108.8],[-115,-98.9],[-117.9,-65.7],[-134.2,-57.9],[-137.4,-66.9],[-147.9,-61.8],[-167.1,-76]];
     building({poly,floors:2,fh:5.2,style:'blank',tanks:1});
     const face=(F,L,mid)=>{
       const win=x=>{for(const y of[1,5.9]){F.box(M.glass,x,y+1.75,.05,2.4,3.4,.1,0,0,lit());F.box(M.pink,x,y+3.65,.4,3,.35,.9);F.box(M.pink,x,y-.1,.3,2.9,.3,.7);for(let k=0;k<5;k++)F.box(M.white,x,y+.4+k*.65,.35,2.6,.06,.06)}};
@@ -271,23 +282,23 @@ function buildCampus(){
     f.box(M.glass,0,2.1,1.1,5,3.4,.1,0,0,1.6);f.box(M.wood,0,1.6,1.16,2,3.1,.1);for(let i=0;i<4;i++)f.box(M.stone,0,.08+i*.14,2.6-i*.4,9,.15,1.6);
     f.box(M.lamp,0,4.35,5.4,2.4,.08,.4);lightsAt.push([...f.at(0,5.4),3.8]);
     sign(f,'CENTRAL LIBRARY',0,11.35,3.62,1.05,'#9c2640',{depth:4});
-    // stepped stone pyramid on the lawn
-    for(let i=0;i<8;i++)f.box(M.stone,0,.2+i*.36,16.5,8.4-i*.98,.38,8.4-i*.98);f.box(M.stone,0,3.2,16.5,1.6,.5,1.6);
-    for(const s of[-.55,.55])f.box(M.kerb,s,1.5,18.75,.16,.2,5.2,.62);
-    keepOut.push([...f.at(0,14),14],[...f.at(0,27),9]);
-    disk(f.at(0,16.5),11,M.paver,.07);disk(f.at(0,16.5),9,M.lawn,.1);
-    solarField(f.sub(-8,-18),H,16,9);solarField(f.sub(10,-22),H,14,4);
-    place('Central Library','Octagonal two-storey library behind the main block.',f.at(0,-18)[0],f.at(0,-18)[1],15,{d:72,e:.42});
+    // stepped stone pyramid in the round lawn
+    for(let i=0;i<8;i++)f.box(M.stone,0,.2+i*.23,19.6,5-i*.58,.24,5-i*.58);f.box(M.stone,0,2.1,19.6,1,.35,1);
+    keepOut.push([...f.at(0,15),14],[...f.at(0,29),9]);
+    slab(f,0,5.5,18,11,M.paver,.065);disk(f.at(0,19.6),11.6,M.paver,.07);disk(f.at(0,19.6),10,M.lawn,.1);
+    {const q=f.sub(0,-13,-PI/2);solarField(q,H,20,29);solarField(f.sub(3,-29,-PI/2),H,8,12)}
+    place('Central Library','Two-storey library with two pointed wings, behind the main block.',f.at(0,-18)[0],f.at(0,-18)[1],15,{d:72,e:.42});
   }
   // Department blocks. Names from the pins in the college's 2024 campus video. EEE and Mechanical are missing on OpenStreetMap, so they are traced from satellite imagery.
-  B.EEE=[[-146.3,109.3],[-76.3,116.7],[-58.8,118],[-60.5,131.3],[-78,130],[-78.3,136],[-66.8,136.3],[-67.7,149.3],[-101.8,145.7],[-135,141.8],[-138,159.3],[-149.7,158]];
+  B.EEE=[[-143.4,109.4],[-55.1,119.5],[-56.4,132],[-74.5,130.5],[-75.2,136],[-64.2,137.2],[-65.4,149.6],[-98.4,146],[-134.6,142.9],[-135.8,159.9],[-148.8,158.6],[-144.4,118]];
   const dept=(id,o,ent,name,note,view={})=>{const f=new Fr(ent[0],ent[1],ent[2]),fl=o.floors||3,fh=o.fh||3.7;
     const H=building({poly:o.poly||B[id],style:'ribbon',...o,gaps:[[f.x,f.z,(ent[4]||9)/2+.6]]});entrance(f,ent[4]||9,H+(ent[5]??1.6),ent[3],{...(ent[3].length>8&&ent[4]<9?{size:.85}:{}),...o.e});
     const c=mid(B[id]);place(name,note,c[0],c[1],H+5,{a:f.a,d:78,...view});return[f,H,c]};
   {const[,H]=dept(334,{},[-94.8,10.4,SOUTH,'IT'],'Information Technology','Department started in 2001.');solarField(new Fr(-73,1,SOUTH),H,28,9);solarField(new Fr(-117,-4,SOUTH),H,24,9)}
 
   dept(330,{e:{wall:M.grey}},[-174.4,58.6,EAST,'ECE',11,2.4],'Electronics and Communication','Department started in 1984. L-shaped block with a grey entrance tower.',{d:100});
-  dept('EEE',{hole:[[-130,125.2],[-97,127.3],[-97.4,133.6],[-130,129.6]]},[-83,115.9,NORTH,'EEE'],'Electrical and Electronics','Department started in 1994. Outline traced from satellite imagery.',{d:95,e:.5});
+  roofWell(-86.8,131.8,11.1,1.6,3.6);roofWell(-81.7,132.2,11.1,1.6,3.6);
+  dept('EEE',{hole:[[-133.1,123.4],[-93.1,127.9],[-93.9,133.9],[-133.7,130.1]]},[-84.3,116.2,NORTH,'EEE'],'Electrical and Electronics','Department started in 1994. Outline traced from satellite imagery.',{d:95,e:.5});
   // CSE: three ribbon-window floors under a terracotta roof, with a glazed entrance tower and forecourt
   {
     const f=new Fr(-31.6,135,WEST),H=building({poly:B[326],style:'ribbon',floors:3,fh:3.8,gaps:[[f.x,f.z,7.4]]}),T=H+2.6;
@@ -299,12 +310,16 @@ function buildCampus(){
     slab(f,0,17,34,17,M.paver,.09);for(const s of[-1,1]){f.box(M.pink,s*11.5,.25,14,7.4,.5,6.4);f.box(M.lawn,s*11.5,.5,14,6.9,.1,5.9);
       for(let i=0;i<12;i++)shrubs.push([...f.at(s*11.5+rr(-3,3),14+rr(-2.5,2.5)),rr(.4,.7),.6]);for(const x of[9.5,12.5,15.5,18.5])ashoka.push([...f.at(s*x,3),rr(.7,1)]);lightsAt.push([...f.at(s*7,10),3.4])}
     keepOut.push([...f.at(0,10),12],[...f.at(-10,17),10],[...f.at(10,17),10]);
+    // second doorway on the north bay
+    {const q=new Fr(-26,86.4,WEST);porch(q,8,4.6,3.5);keepOut.push([...q.at(0,8),8])}
     solarField(new Fr(-10,82,WEST),H,38,8);solarField(new Fr(-19,128,WEST),H,24,8);
     place('Computer Science (CSE)','Department started in 1984. Long three-floor block with rooftop solar panels and ten labs.',f.x,f.z,T+3,{a:f.a,d:46,e:.4,t:6,o:.3});
   }
-  {const f=new Fr(-134,-154.5,EAST),hole=local(f,[[-6,-9],[6,-9],[6,9],[-6,9]]);
-   const[,H]=dept(337,{hole,style:'main',inner:'ribbon'},[-126,-136,SOUTH,'CIVIL'],'Civil Engineering','Department started in 2012. Built around a central light court.',{e:.5,d:86});
-   f.box(M.white,0,H+1.7,0,15,.3,8);for(const s of[-1,1])for(const t of[-1,1])f.box(M.white,s*7,H+.8,t*3.6,.4,1.7,.4)}
+  // Civil: two floors around a long east-west court, joined to the west wing. Floors from its shadow, court and door bay from satellite imagery
+  {const hole=[[-151.3,-161],[-124.9,-157.3],[-126.6,-148.9],[-151.9,-151.5]],o={floors:2,fh:3.9};
+   const[,H]=dept(337,{...o,hole,style:'main',inner:'ribbon'},[-140.4,-134.9,SOUTH,'CIVIL'],'Civil Engineering','Department started in 2012. Two storeys around a long green court.',{e:.5,d:86});
+   building({poly:[[-170.5,-175.6],[-156.5,-174.4],[-159,-149],[-162,-149.3],[-161.8,-154.3],[-172.2,-155.2]],...o,style:'main',tanks:0});
+   roofRoom(-154,-156.8,H,5,10.5);roofRoom(-121,-153.8,H,7.5,10.5)}
   // Mechanical: missing on OpenStreetMap. Position from the MECH pin in the college video, outline traced from satellite imagery,
   // two floors, stair tower and red sunshades from the department's own drawings on nec.edu.in/360-degree-view
   {
@@ -326,7 +341,7 @@ function buildCampus(){
     {const q=new Fr(-267.8,-228,EAST);slab(q,0,0,32,20,M.clay,.05);zones.push([q,16,10])}
     place('Mechanical Engineering','Department started in 1984. Two-storey U-shaped block with the CAD, CNC, metrology, dynamics and hydraulics labs.',f.at(0,2)[0],f.at(0,2)[1],T+3,{a:EAST,d:74,e:.46,t:3,o:.5});
   }
-  {dept(332,{floors:2,fh:3.9,style:'square'},[-24.15,38.05,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60});const H=dept(331,{floors:4,fh:3.6,style:'square'},[-20.6,2.6,WEST,'K.R. INNOVATION CENTRE',11,3.2],'K.R. Innovation Centre','Innovation and incubation block, marked R&D and Placements in the college video.',{e:.3})[1];void H}
+  {dept(332,{floors:2,fh:3.9,style:'square'},[-24.15,38.05,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60});const H=dept(331,{floors:3,fh:4,style:'square'},[-20.6,2.6,WEST,'K.R. INNOVATION CENTRE',11,3.2],'K.R. Innovation Centre','Innovation and incubation block, marked R&D and Placements in the college video.',{e:.3})[1];void H}
   // AI & DS: entrance copied from the department's 2025 photo (blue board on a canopy, open stair bay, pink piers).
   // Outline traced from Google satellite imagery and fitted to OpenStreetMap. Two floors: its shadow matches the two-storey Mechanical block.
   // The door is mid-way along the north side: GPS stamps on the department's photos, and the porch roof visible from above.
@@ -363,7 +378,7 @@ function buildCampus(){
     for(let i=0;i<14;i++)shrubs.push([...f.at(-12+i*1.2,3.4),rr(.5,.7),.9]);keepOut.push([...f.at(6,10),12],[...f.at(6,26),12]);
     place('Autonomous Block','Two storeys with a raised corner entrance, beside Civil Engineering.',f.x,f.z,14,{a:EAST,d:46,e:.16,t:5,o:.45});
   }
-  building({poly:B[338],floors:1,fh:4,style:'blank',wall:M.white,roof:M.white,tanks:0});
+  for(const[x,z,w,d]of[[-165,-212,5,14.5],[-159.2,-211.5,4.6,12.5],[-139.5,29.4,13.5,4.5],[-59.5,36,7.5,4]])shelter(x,z,w,d,2.8);   // parking shelters
   for(const id of[339,340,341]){building({poly:B[id],floors:1,fh:5,style:'ribbon',roof:M.white,tanks:0,bw:4.5});}
   place('Workshops','Sheds beside the Mechanical block: thermal, CDIO, machine shop, fluid mechanics, strength of materials, smithy, welding and carpentry.',-150,-214,9,{a:NORTH,d:96,e:.5});
 
@@ -377,6 +392,7 @@ function buildCampus(){
     f.box(M.white,0,5.7,1.4,10,.5,3);f.box(M.steel,0,6.7,2.8,10,.06,.06);for(let i=-9;i<=9;i++)f.box(M.dark,i*.55,6.3,2.8,.04,.8,.04);
     f.box(M.glass,0,2.4,.3,7,3.8,.2,0,0,1.6);f.box(M.glass,0,7.8,.3,8,2.8,.2,0,0,1);for(let i=0;i<4;i++)f.box(M.stone,0,.1+i*.16,3.2-i*.5,10,.18,1.8);
     lightsAt.push([...f.at(0,7),6.5]);f.box(M.lamp,0,8.3,7,1.4,.1,.5);
+    {const q=new Fr(-37.3,-197.5,SOUTH);q.box(M.pink,0,H+.35,0,27,.6,20);q.box(M.asphalt,0,H+.4,0,26,.6,19)}
     const a=poly[3],b=poly[4],s=new Fr((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(b[1]-a[1],a[0]-b[0]));
     sign(s,'AUDITORIUM',0,6.6,.2,1.15,'#2b3150',{depth:5});slab(f,0,12,30,20,M.asphalt,.09);keepOut.push([...f.at(0,12),13]);
     place('Auditorium','Chamfered hall with a gull-wing entrance roof.',f.x-14,f.z,16,{a:EAST-.75,d:66,e:.22});
@@ -384,18 +400,18 @@ function buildCampus(){
   }
   // Admin Block with the ribbed roof, founder statue court to its east
   {
-    const f=new Fr(16,-97,EAST),poly=local(f,[[-13,0],[13,0],[13,-34],[-13,-34]]);
+    const f=new Fr(13.1,-92.2,EAST),poly=[[-9.3,-106.4],[14.3,-103.6],[11.9,-80.9],[-19.6,-83.6],[-18.4,-97],[-10.4,-96.1]];
     building({poly,floors:2,fh:4,style:'square',wall:M.white,gaps:[[f.x,f.z,11]],tanks:0});
-    for(let i=0;i<6;i++)f.box(M.white,-12.5+i*5,9.4,-17,.5,2.4,35);
-    for(let i=0;i<5;i++)f.box(M.roof,-10+i*5,9.5,-17,4.6,.2,33.4,0,.16);
-    f.box(M.white,0,7.2,5,21,.7,11);f.box(M.white,0,8.3,1.2,25,2.4,.6,-.5);for(const x of[-9,-3.2,3.2,9])f.box(M.white,x,3.5,9.4,.7,7,.7);
+    for(let i=0;i<6;i++)f.box(M.white,9-i*2.95,9,-17,.4,1.6,14);
+    for(let i=0;i<5;i++)f.box(M.roof,7.5-i*2.95,9.1,-17,2.7,.18,13.6,0,.16);
+    f.box(M.white,0,7.2,3.4,19,.7,7.6);f.box(M.white,0,8.3,1.2,22,2.4,.6,-.5);for(const x of[-8.4,-3,3,8.4])f.box(M.white,x,3.5,6.4,.7,7,.7);
     f.box(M.glass,0,2.4,.12,14,4,.2,0,0,1.5);lightsAt.push([...f.at(0,6),6]);f.box(M.lamp,0,6.8,5,1.4,.1,.5);
-    slab(f,0,19,30,26,M.paver,.09);keepOut.push([...f.at(0,18),17]);
-    f.box(M.granite,0,.35,25,5,.7,5);f.box(M.granite,0,1.7,25,1.5,2.2,1.5);
-    const p=f.at(0,25),bust=(g,y,m=M.gold)=>{const o=addMesh(g,m);o.position.set(p[0],y,p[1]);o.rotation.y=f.a};
+    slab(f,0,17,26,24,M.paver,.09);keepOut.push([...f.at(0,16),16]);slab(f,-5,13.5,9,8.5,M.white,.11);
+    f.box(M.granite,-5,.35,13.5,4,.7,4);f.box(M.granite,-5,1.7,13.5,1.5,2.2,1.5);
+    const p=f.at(-5,13.5),bust=(g,y,m=M.gold)=>{const o=addMesh(g,m);o.position.set(p[0],y,p[1]);o.rotation.y=f.a};
     const sh=new THREE.SphereGeometry(.62,24,16);sh.scale(1.05,.8,.62);bust(sh,3.15);bust(new THREE.CylinderGeometry(.17,.22,.4,16),3.68);const hd=new THREE.SphereGeometry(.3,24,18);hd.scale(.88,1.15,.95);bust(hd,4.05);
-    for(let i=0;i<8;i++)flags.push([...f.at((i<4?-1:1)*(4+(i%4)*2.4),29),f.a,4.6,[0xff8a1c,0x3558c8,0x2f8a45,0xe8483c][i%4],.8]);
-    parked.push(['car',...f.at(3,5.5),f.a+PI/2]);
+    for(let i=0;i<8;i++)flags.push([...f.at((i<4?-1:1)*(4+(i%4)*2.4),26),f.a,4.6,[0xff8a1c,0x3558c8,0x2f8a45,0xe8483c][i%4],.8]);
+    parked.push(['car',...f.at(3,3.6),f.a+PI/2]);
     place('Admin Block','Ribbed-roof block beside the main block, with the founder statue court in front.',f.x,f.z,15,{a:EAST+.3,d:66,e:.34});
   }
   // Entrance garden: granite name wall, water cascade, pool and six flags
@@ -413,19 +429,45 @@ function buildCampus(){
     place('Entrance garden','Name wall, water cascade and six flags where the two avenues meet.',f.x,f.z,8,{a:f.a,d:27,e:.11,t:2.6,o:.05});
   }
   // Hostels. Shapes and positions from satellite imagery.
-  const ringPoly=(f,w,d,c)=>local(f,c?[[-w+c,-d],[w-c,-d],[w,-d+c],[w,d-c],[w-c,d],[-w+c,d],[-w,d-c],[-w,-d+c]]:[[-w,-d],[w,-d],[w,d],[-w,d]]);
-  {const f=new Fr(-528,48,EAST),F=f.sub(0,30);building({poly:ringPoly(f,50,30),hole:ringPoly(f,40,20),floors:3,fh:3.4,style:'square'});entrance(F,12,12,'GENTS HOSTEL I',{size:1.1});slab(f,0,0,78,38,M.clay,.06);court(f,38,38);
-   place('Gents Hostel I','203 triple rooms for 609 students, around a court.',f.x,f.z,17,{d:125,e:.5});
-   const k=f.sub(90,1);building({poly:ringPoly(k,22,17),floors:1,fh:4.6,style:'ribbon',tanks:0});k.cyl(M.stone,3,6.5,-6,.5,5);steamAt.push(...k.at(3,-6))}
-  {const f=new Fr(-631,-128,EAST),F=f.sub(0,31);building({poly:ringPoly(f,53,31,22),hole:ringPoly(f,43,21,17),floors:3,fh:3.4,style:'square'});entrance(F,12,12,'GENTS HOSTEL II',{size:1.1});slab(f,0,0,56,40,M.clay,.06);f.box(M.paver,0,.1,0,3,.1,40);
-   place('Gents Hostel II','322 single rooms in a stretched octagon.',f.x,f.z,17,{d:135,e:.6})}
   {
-    const f=new Fr(62,-306,0),wing=(poly,o={})=>building({poly,floors:3,fh:3.6,style:'square',wall:M.white,tanks:1,...o});
-    const H=wing([[2,-293],[12,-299],[54,-316],[68,-316],[120,-276],[112,-271],[68,-306],[56,-306],[10,-285],[2,-286]],{gaps:[[62,-306,8]]});
-    wing([[7,-356],[58,-351],[58,-342],[19,-343],[17,-305],[6,-306]]);wing([[58,-352],[74,-352],[70,-317],[56,-317]]);
-    wing([[62,-399],[89,-396],[86,-353],[60,-353]],{floors:2});wing([[85,-346],[115,-343],[118,-339],[114,-294],[105,-295],[105,-336],[85,-337]]);
-    wing([[132,-412],[160,-411],[159,-354],[128,-356]],{hole:[[140,-403],[151,-402],[149,-363],[139,-364]]});
-    entrance(f,12,H+2,'LADIES HOSTEL',{size:1.1,ph:3.8});slab(f,0,22,26,26,M.asphalt,.08);
+    const a=PI/2-.072,f=new Fr(-528.4,48.6,a),F=new Fr(-503.9,50.9,a),o={style:'square'};
+    building({poly:[[-548.6,-4.6],[-500.2,-1.3],[-507.6,101.9],[-555.9,98.7]],hole:[[-543.7,2.8],[-506.2,4.9],[-513.3,96.3],[-550.4,93.7]],floors:3,fh:3.4,...o});
+    entrance(F,9,12,'GENTS HOSTEL I',{size:.8});slab(f,0,0,88,35,M.clay,.06);court(f,38,34);
+    building({poly:[[-559.4,0],[-553.9,.4],[-554.4,8.4],[-559.9,8]],floors:2,fh:3.4,...o,tanks:0});
+    building({poly:[[-543.4,106.2],[-526.8,107.3],[-527.2,113],[-543.8,111.9]],floors:1,fh:3.6,...o,tanks:0});
+    place('Gents Hostel I','203 triple rooms for 609 students, around a court.',f.x,f.z,17,{d:125,e:.5});
+    // mess and kitchen north of the hostel, with round roof vents
+    building({poly:[[-536.4,-57.8],[-507.1,-55.4],[-507.9,-23.6],[-519.5,-24.2],[-519.7,-17.1],[-532.4,-17.7],[-532.1,-25.6],[-538.4,-26.3],[-538,-38.3],[-531.5,-37.8],[-531.3,-45.2],[-537.2,-45.8]],hole:[[-517,-51.5],[-512.9,-51],[-513.5,-34.5],[-517.6,-35]],floors:1,fh:4.6,style:'ribbon',inner:'blank',tanks:0});
+    building({poly:[[-506.4,-63],[-496.3,-62.3],[-499,-15.6],[-507.3,-16.2]],floors:1,fh:4,style:'blank',roof:M.asphalt,tanks:0});
+    {const k=new Fr(0,0,0);for(const[x,z]of[[-525,-49.8],[-520.3,-49.8],[-529.5,-42.9],[-524.6,-42.9],[-525.4,-35.6],[-521,-36]])k.cyl(M.stone,x,5.3,z,1.9,1.3);k.cyl(M.stone,-526,6.5,-29,.5,5);steamAt.push(-526,-29)}
+    // white courtyard building with an orange hipped roof, west of the mess
+    building({poly:[[-587.2,-65.3],[-579.4,-65.3],[-578.3,-51.1],[-562.5,-50.7],[-561.5,-63.6],[-551.5,-63.1],[-553.2,-44.5],[-559.9,-44.9],[-560.6,-38.1],[-582.1,-39.3],[-581.6,-46.2],[-588.3,-46.9]],floors:1,fh:3.8,...o,wall:M.white,roof:M.white,tanks:0});
+    building({poly:[[-578.1,-71.3],[-559.4,-70.4],[-560,-59.4],[-578.6,-60.2]],floors:2,fh:3.6,...o,wall:M.white,roof:M.tile,tanks:0});
+    {const g=new THREE.CylinderGeometry(.42,.71,2.2,4);g.rotateY(PI/4);g.scale(20.4,1,12.6);const m=addMesh(g,M.tile);m.position.set(-569,9.1,-65.3);m.rotation.y=-.05}
+  }
+  {
+    const a=PI/2-.066,f=new Fr(-623.2,-126.8,a),F=new Fr(-602.6,-124.2,a),o={style:'square'};
+    building({poly:[[-643,-160.4],[-623.4,-178.2],[-619.9,-174.6],[-615.4,-176.7],[-600.4,-158.7],[-604.8,-92.5],[-624.8,-75.7],[-629.7,-75.7],[-646.5,-94.7]],hole:[[-636.8,-159.6],[-620.3,-173.1],[-605.9,-157.3],[-609.9,-93.9],[-626.7,-80.5],[-641.4,-97]],floors:3,fh:3.4,...o});
+    entrance(F,8,12,'GENTS HOSTEL II',{size:.72});slab(f,0,0,60,26,M.clay,.06);f.box(M.paver,0,.1,0,3,.1,28);
+    building({poly:[[-613,-132],[-608,-131.7],[-608.7,-119],[-613.7,-119.3]],floors:2,fh:3.4,...o,tanks:0});
+    // its mess and kitchen sheds on the west side
+    building({poly:[[-657.6,-144.9],[-648.6,-144.4],[-650.6,-112.4],[-659.8,-113]],floors:1,fh:4.6,style:'ribbon',tanks:0});
+    building({poly:[[-674.8,-144.6],[-661,-144],[-662.6,-113.5],[-676.4,-114.2]],floors:1,fh:4,style:'blank',wall:M.white,roof:M.grey,tanks:0});
+    {const k=new Fr(0,0,0);for(const[x,z]of[[-655.5,-134.4],[-651.2,-134.2],[-656,-127],[-651.6,-126.8],[-652.4,-120]])k.cyl(M.stone,x,5.3,z,1.9,1.3)}
+    place('Gents Hostel II','322 single rooms in a long six-sided ring.',f.x,f.z,17,{d:135,e:.6});
+  }
+  {
+    // Ladies Hostel: outlines traced from Google satellite imagery
+    const wing=(poly,o={})=>building({poly,floors:3,fh:3.6,style:'square',wall:M.white,tanks:1,...o}),low={floors:2,fh:3.6};
+    const H=wing([[11.8,-291.2],[55.5,-310.4],[58.5,-313.5],[72.5,-310.5],[120,-273.7],[115.5,-269.8],[69,-304.7],[59.5,-305.3],[13.4,-285.3]],{gaps:[[64.2,-305,7]]});
+    wing(ngon(8.1,-287.2,5.4),{style:'blank',tanks:0});wing(ngon(20.8,-341,4.1),{style:'blank',tanks:0,roof:M.asphalt});wing(ngon(105.4,-331.2,3.9),{style:'blank',tanks:0,roof:M.white});
+    wing([[12.3,-344],[14.6,-347.8],[19.4,-349.9],[61.8,-346.8],[61.3,-338.8],[23.1,-342.6],[18.4,-336],[14.8,-303],[9.2,-303.7]]);
+    wing([[43.7,-337.4],[64.2,-338.6],[65.4,-349.2],[72.9,-348.7],[69.8,-317.6],[60.9,-316.2],[49.1,-317.6],[41.5,-318.5]],{...low,hole:[[50.2,-331.1],[52.8,-331.1],[51.9,-321],[49.3,-321.2]],inner:'blank'});
+    wing([[61.8,-395.6],[86.5,-393.5],[80.9,-342.6],[73.4,-343.3],[73.8,-349.6],[66.3,-350.2],[67,-363.8],[58.8,-364.8]],{floors:2,fh:3.2,roof:M.asphalt});
+    wing([[58.4,-360.6],[63.6,-360.2],[62.9,-347.4],[57.7,-347.8]],{...low,tanks:0});wing([[72.6,-331.7],[79.5,-331.3],[77.3,-311.5],[74.5,-309.2],[71.4,-311.9]],{floors:1,fh:4,style:'blank',roof:M.grey,tanks:0});
+    wing([[87.5,-340.7],[108,-341.9],[112.6,-341],[115.1,-336.9],[113.7,-290.7],[107.8,-290.9],[107.6,-328.4],[102.4,-333.1],[87.3,-333.6]]);
+    wing([[135,-407.6],[162.2,-406.1],[162.9,-399.8],[157.9,-351.2],[131.5,-353.3],[130.8,-359.8],[134.5,-401.6]],{hole:[[142.1,-400.5],[154.9,-399.5],[151.6,-359.3],[139.1,-360.2]]});
+    const f=new Fr(64.2,-305,0);entrance(f,10,H+2,'LADIES HOSTEL',{size:1,ph:3.8});slab(f,0,21,26,28,M.asphalt,.08);disk([61.2,-281.5],5,M.white,.12);disk([61.2,-281.5],4.5,M.lawn,.14);
     const v=new Fr(59,-220,.03);slab(v,0,0,9,146,M.asphalt,.07);zones.push([v,8,76]);for(let i=0;i<14;i++)for(const s of[-1,1])ashoka.push([...v.at(s*7.5,-50+i*7),rr(.8,1.1)]);
     for(const[x,z,w,d]of[[23,-230,42,66],[92,-236,46,58]]){const q=new Fr(x,z,0);slab(q,0,0,w,d,M.clay,.05);zones.push([q,w/2+1,d/2+1])}
     keepOut.push([62,-286,17]);
