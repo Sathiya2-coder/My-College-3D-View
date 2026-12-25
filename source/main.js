@@ -279,7 +279,7 @@ function buildCampus(){
     solarField(f.sub(-8,-18),H,16,9);solarField(f.sub(10,-22),H,14,4);
     place('Central Library','Octagonal two-storey library behind the main block.',f.at(0,-18)[0],f.at(0,-18)[1],15,{d:72,e:.42});
   }
-  // Department blocks. Names from the pins in the college's 2024 campus video. EEE is missing on OpenStreetMap, so it is traced from satellite imagery.
+  // Department blocks. Names from the pins in the college's 2024 campus video. EEE and Mechanical are missing on OpenStreetMap, so they are traced from satellite imagery.
   B.EEE=[[-146.3,109.3],[-76.3,116.7],[-58.8,118],[-60.5,131.3],[-78,130],[-78.3,136],[-66.8,136.3],[-67.7,149.3],[-101.8,145.7],[-135,141.8],[-138,159.3],[-149.7,158]];
   const dept=(id,o,ent,name,note,view={})=>{const f=new Fr(ent[0],ent[1],ent[2]),fl=o.floors||3,fh=o.fh||3.7;
     const H=building({poly:o.poly||B[id],style:'ribbon',...o,gaps:[[f.x,f.z,(ent[4]||9)/2+.6]]});entrance(f,ent[4]||9,H+(ent[5]??1.6),ent[3],{...(ent[3].length>8&&ent[4]<9?{size:.85}:{}),...o.e});
@@ -305,7 +305,27 @@ function buildCampus(){
   {const f=new Fr(-134,-154.5,EAST),hole=local(f,[[-6,-9],[6,-9],[6,9],[-6,9]]);
    const[,H]=dept(337,{hole,style:'main',inner:'ribbon'},[-126,-136,SOUTH,'CIVIL'],'Civil Engineering','Department started in 2012. Built around a central light court.',{e:.5,d:86});
    f.box(M.white,0,H+1.7,0,15,.3,8);for(const s of[-1,1])for(const t of[-1,1])f.box(M.white,s*7,H+.8,t*3.6,.4,1.7,.4)}
-  dept(339,{floors:3,bw:4.2},[-145,-181.3,SOUTH,'MECH'],'Mechanical Engineering','Department started in 1984. The block is 131 m long.',{d:120,e:.45});
+  // Mechanical: missing on OpenStreetMap. Position from the MECH pin in the college video, outline traced from satellite imagery,
+  // two floors, stair tower and red sunshades from the department's own drawings on nec.edu.in/360-degree-view
+  {
+    const poly=[[-217.8,-248.5],[-224.8,-182.3],[-295.3,-190],[-292.8,-220.3],[-280.8,-219],[-282.8,-200.8],[-234.8,-196.5],[-229.3,-249.3]];
+    const f=new Fr(-220.7,-220.5,EAST),fh=3.7,H=building({poly,floors:2,fh,style:'ribbon',tanks:1,gaps:[[f.x,f.z,7.6]]}),T=H+2.9;
+    for(let k=0;k<2;k++)for(const[a,b]of[[-37.6,-8.4],[8.4,27.6]]){f.box(M.tile,(a+b)/2,k*fh+3.05,.75,b-a,.14,1.5);f.box(M.pink,(a+b)/2,k*fh+2.93,1.46,b-a,.36,.14)}
+    // stair tower with a canopy and steps on each side
+    f.box(M.cream,0,T/2,3.6,5.2,T,7.4);f.box(M.pink,0,T+.1,3.6,5.6,.3,7.8);
+    f.box(M.dark,0,5.4,7.34,3.4,1.7,.1);for(let i=-3;i<4;i++)f.box(M.pink,i*.5,5.4,7.42,.12,1.7,.08);f.box(M.pink,0,4.4,7.5,3.8,.12,.5);
+    sign(f,'MECH',0,T-1.7,7.36,1.35,'#33406e',{depth:5});signboard(f,['MECHANICAL ENGINEERING'],0,3.55,7.42,5,.72,.42);
+    f.box(M.dark,0,1.45,7.34,2.2,2.7,.1);
+    for(const s of[-1,1]){const x=s*5.4;f.box(M.tile,x,3.5,3.4,5.6,.2,6.8);f.box(M.pink,x,3.3,3.4,5.6,.3,6.8);f.box(M.pink,s*7.7,1.6,6.2,.45,3.2,.45);
+      f.box(M.dark,x,1.6,.1,3,2.7,.14);f.box(M.glass,x,1.7,.18,2.2,2.3,.06,0,0,1.3);for(let i=0;i<4;i++)f.box(M.stone,x,.1+i*.14,2.4-i*.45,4.4,.16,1.3);
+      f.box(M.lamp,x,3.12,3.4,1,.08,.3);lightsAt.push([...f.at(x,3.6),2.8]);f.box(M.glass,x,fh+1.9,.06,4.6,1.6,.1,0,0,1)}
+    slab(f,0,9,26,18,M.asphalt,.08);keepOut.push([...f.at(0,10),12],[...f.at(-14,8),7],[...f.at(0,24),6]);
+    // roof stair room and solar panels at the west end, shed and open ground in the courtyard
+    {const q=new Fr(-280.8,-193.5,EAST);q.box(M.white,0,H+1.3,0,4,2.6,8)}solarField(new Fr(-287.3,-213,SOUTH),H,9,9);
+    building({poly:[[-242.3,-242.3],[-245.8,-206.5],[-254.1,-207.2],[-250.8,-242.8]],floors:1,fh:4,style:'blank',wall:M.white,roof:M.asphalt,tanks:0});
+    {const q=new Fr(-267.8,-228,EAST);slab(q,0,0,32,20,M.clay,.05);zones.push([q,16,10])}
+    place('Mechanical Engineering','Department started in 1984. Two-storey U-shaped block with the CAD, CNC, metrology, dynamics and hydraulics labs.',f.at(0,2)[0],f.at(0,2)[1],T+3,{a:EAST,d:74,e:.46,t:3,o:.5});
+  }
   {dept(332,{floors:2,fh:3.9,style:'square'},[-24.15,38.05,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60});const H=dept(331,{floors:4,fh:3.6,style:'square'},[-20.6,2.6,WEST,'K.R. INNOVATION CENTRE',11,3.2],'K.R. Innovation Centre','Innovation and incubation block, marked R&D and Placements in the college video.',{e:.3})[1];void H}
   // AI & DS: entrance copied from the department's 2025 photo (blue board on a canopy, open stair bay, pink piers)
   {
@@ -338,8 +358,8 @@ function buildCampus(){
     place('Autonomous Block','Two storeys with a raised corner entrance, beside Civil Engineering.',f.x,f.z,14,{a:EAST,d:46,e:.16,t:5,o:.45});
   }
   building({poly:B[338],floors:1,fh:4,style:'blank',wall:M.white,roof:M.white,tanks:0});
-  for(const id of[340,341]){building({poly:B[id],floors:1,fh:5,style:'ribbon',roof:M.white,tanks:0,bw:4.5});}
-  place('Workshops','Single-storey workshops on the north edge.',-142,-233,9,{a:NORTH,d:84,e:.4});
+  for(const id of[339,340,341]){building({poly:B[id],floors:1,fh:5,style:'ribbon',roof:M.white,tanks:0,bw:4.5});}
+  place('Workshops','Sheds beside the Mechanical block: thermal, CDIO, machine shop, fluid mechanics, strength of materials, smithy, welding and carpentry.',-150,-214,9,{a:NORTH,d:96,e:.5});
 
   // Auditorium: chamfered hall with a white gull-wing porch
   {
