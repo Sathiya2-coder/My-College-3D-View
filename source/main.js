@@ -431,20 +431,27 @@ function buildCampus(){
   for(const id of[339,340,341]){building({poly:B[id],floors:1,fh:5,style:'ribbon',roof:M.white,tanks:0,bw:4.5});}
   place('Workshops','Sheds beside the Mechanical block: thermal, CDIO, machine shop, fluid mechanics, strength of materials, smithy, welding and carpentry.',-150,-214,9,{a:NORTH,d:96,e:.5});
 
-  // Auditorium: chamfered hall with a white gull-wing porch
+  // Auditorium: chamfered hall with a high pillared porch
   {
     const p=B[329],poly=[p[0],p[1],p[2],[(p[5][0]+p[6][0])/2+2,p[5][1]-1],p[6],p[7]],f=new Fr(-18.6,-196.4,EAST),H=11;
     building({poly,floors:2,fh:5.5,style:'square',wall:M.white,gaps:[[f.x,f.z,11],[-24,-184,6],[-20,-210,6]],tanks:0});
-    for(const s of[-1,1]){f.box(M.white,s*5.6,9.6,6.6,11.6,.45,15,-.1,s*.3);f.box(M.pink,s*5.6,9.25,6.6,11,.2,14.4,-.1,s*.3);
-      for(const z of[12.6,8.4]){f.cyl(M.pink,s*8.6,3.6,z,.5,7.2);f.box(M.pink,s*8.6,.4,z,1.5,.8,1.5);f.box(M.pink,s*8.6,7.2,z,1.4,.5,1.4)}
-      f.cyl(M.pink,s*3.4,2.7,2.2,.35,5.4)}
-    f.box(M.white,0,5.7,1.4,10,.5,3);f.box(M.steel,0,6.7,2.8,10,.06,.06);for(let i=-9;i<=9;i++)f.box(M.dark,i*.55,6.3,2.8,.04,.8,.04);
-    f.box(M.glass,0,2.4,.3,7,3.8,.2,0,0,1.6);f.box(M.glass,0,7.8,.3,8,2.8,.2,0,0,1);for(let i=0;i<4;i++)f.box(M.stone,0,.1+i*.16,3.2-i*.5,10,.18,1.8);
-    lightsAt.push([...f.at(0,7),6.5]);f.box(M.lamp,0,8.3,7,1.4,.1,.5);
+    // Porch from the college's photo and satellite imagery: a low gable roof, 20 m by 8 m, on four beams.
+    // Each beam ends on a tall pillar; under(x) is the height of the roof's underside, so roof, beam and pillar always meet.
+    const SL=.2,RIDGE=9.9,under=x=>RIDGE-abs(x)*Math.tan(SL);
+    for(const s of[-1,1]){f.box(M.white,s*5.15,under(5.15)+.2,4.2,10.3/cos(SL)+.1,.42,8.6,0,-s*SL);f.box(M.pink,s*5.15,under(5.15)+.2,8.52,10.3/cos(SL)+.1,.5,.12,0,-s*SL)}
+    for(const x of[-9.1,-3.1,3.1,9.1]){const u=under(x);f.box(M.cream,x,u-.22,4.2,.5,.62,8.3);
+      f.box(M.pink,x,.2,7.5,1.7,.4,1.7);f.box(M.pink,x,1,7.5,1.35,1.3,1.35);f.box(M.pink,x,1.7,7.5,1.55,.16,1.55);
+      f.cyl(M.pink,x,(1.7+u-.5)/2,7.5,.46,u-2.2);f.box(M.pink,x,u-1.1,7.5,1.1,.16,1.1);f.box(M.pink,x,u-.68,7.5,1.15,.5,1.15)}
+    // curved balcony with a railing over the doors, on two slimmer pillars
+    f.cyl(M.white,0,5.6,-5.6,8,.95);
+    for(let i=-9;i<=9;i++){const q=i*.072;f.box(M.dark,sin(q)*7.85,6.55,-5.6+cos(q)*7.85,.05,.95,.05);if(i<9){const k=q+.036,g=new Fr(...f.at(sin(k)*7.85,-5.6+cos(k)*7.85),f.a+k);for(const y of[6.6,7])g.box(M.dark,0,y,0,.58,.05,.05)}}
+    for(const s of[-1,1]){f.cyl(M.pink,s*3.4,2.6,1.1,.32,5.2);f.box(M.pink,s*3.4,.3,1.1,1,.6,1);f.box(M.pink,s*3.4,4.9,1.1,.9,.5,.9)}
+    f.box(M.glass,0,2.4,.3,5.6,3.8,.2,0,0,1.6);f.box(M.glass,0,7.4,.3,8.4,1.9,.2,0,0,1);for(let i=0;i<4;i++)f.box(M.stone,0,.1+i*.16,3.6-i*.5,9,.18,1.8);
+    lightsAt.push([...f.at(0,7),6.5]);f.box(M.lamp,0,9.75,5,1.4,.1,.5);
     {const q=new Fr(-37.3,-197.5,SOUTH);q.box(M.pink,0,H+.35,0,27,.6,20);q.box(M.asphalt,0,H+.4,0,26,.6,19)}
     const a=poly[3],b=poly[4],s=new Fr((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(b[1]-a[1],a[0]-b[0]));
     sign(s,'AUDITORIUM',0,6.6,.2,1.15,'#2b3150',{depth:5});slab(f,0,12,30,20,M.asphalt,.09);keepOut.push([...f.at(0,12),13]);
-    place('Auditorium','Chamfered hall with a gull-wing entrance roof.',f.x-14,f.z,16,{a:EAST-.75,d:66,e:.22});
+    place('Auditorium','Chamfered hall with a high porch roof carried on four tall pillars.',f.x-14,f.z,16,{a:EAST-.75,d:66,e:.22});
     for(let i=0;i<5;i++)parked.push(['bus',...new Fr(14,-216,NORTH).at(i*4.2-8,0),NORTH]);slab(new Fr(14,-216,NORTH),0,0,28,17,M.asphalt,.09);keepOut.push([14,-216,16]);
   }
   // Admin Block with the ribbed roof, founder statue court to its east
