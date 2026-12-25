@@ -14,7 +14,11 @@ const OSM=/*__OSM__*/;
 // Two campus roads OpenStreetMap does not have. A student described the first; satellite imagery shows its tree line and both ends.
 OSM.campus.push(
   [[-162.3,94],[-157.5,96.2],[-150,97],[-143,97.7],[-84.3,104.4],[-56,107.6],[-46.6,108.4]],   // AI & DS, along the front of EEE, to the CSE side
-  [[-44.5,20.1],[-44.3,40],[-45.4,75],[-46.6,108.4],[-47.6,119]]);                              // cafeteria junction down to the CSE forecourt
+  [[-46.5,25.2],[-44.6,32],[-44.3,40],[-45.4,75],[-46.6,108.4],[-47.6,119]],
+  [[-46.5,25.2],[-33,25.9],[-20.5,27]],                                    // Cafeteria road, south of the Tech Park garden
+  [[-27.6,26.3],[-28.6,31],[-28.7,45]]);                                   // its turn along the Cafeteria porch
+// The bend by the IT block, moved about 4 m south to the paving visible in satellite imagery.
+OSM.campus.find(p=>p[1][0]===-52.2).splice(1,3,[-120,21.4],[-90,23.4],[-58,25.8],[-46.5,25.2],[-43.4,20.6],[-41.4,14.5],[-39.6,5]);                              // cafeteria junction down to the CSE forecourt
 
 const $=id=>document.getElementById(id);
 const {PI,sin,cos,hypot,atan2,min,max,abs,round,floor}=Math;
@@ -115,6 +119,7 @@ const M={
   track:surf(0x95502f,{rough:.95,vary:.4,bump:.03,scale:.25}),
   court:surf(0x8fa56a,{rough:.8,vary:.15}),slate:surf(0x62668c,{rough:.75,vary:.15}),key:surf(0xc4524a,{rough:.75,vary:.15}),
   solar:surf(0x16305f,{rough:.16,metal:.35,vary:.1,bump:.001,extra:'vec2 sg=abs(fract(vQ*vec2(6.,3.))-.5);diffuseColor.rgb+=vec3(.28)*smoothstep(.45,.5,max(sg.x,sg.y));'}),
+  soil:surf(0x5a4231,{vary:.6,bump:.08,scale:.4}),pool:surf(0x3f9fb4,{rough:.06,vary:.12}),
   blue:surf(0x2c44a0,{rough:.5,vary:.1}),yellow:surf(0xf0b51c,{rough:.4,vary:.1}),tank:surf(0x1d1e22,{rough:.5}),
   corridor:surf(0x4b4140,{rough:.95,extra:'glow=vec3(1.,.62,.3)*uGlow*.10;'}),
 };
@@ -230,6 +235,34 @@ const roofRoom=(x,z,y,w,d,h=2.6,m=M.cream,a=EAST-PI/2)=>{const f=new Fr(x,z,a);f
 const roofWell=(x,z,y,w,d)=>{const f=new Fr(x,z,EAST-PI/2);f.box(M.white,0,y+.3,0,w+.5,.6,d+.5);f.box(M.dark,0,y+.32,0,w,.6,d)};
 const ngon=(x,z,q,n=12)=>Array.from({length:n},(_,i)=>[x+cos(i/n*2*PI)*q,z+sin(i/n*2*PI)*q]);
 
+// flat ground shape, and a low wall along a line of points
+function patch(pts,y,m){const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1]))),g=new THREE.ShapeGeometry(s,24);g.rotateX(-PI/2);return addMesh(g,m,false).position.y=y}
+function lowWall(pts,h,w,m,close=true){pts.forEach((a,i)=>{const b=pts[(i+1)%pts.length];if(!close&&i===pts.length-1)return;const L=hypot(b[0]-a[0],b[1]-a[1]);new Fr((a[0]+b[0])/2,(a[1]+b[1])/2,atan2(a[1]-b[1],b[0]-a[0])).box(m,0,h/2,0,L+w*.8,h,w)})}
+// Garden in front of the Tech Park. Shapes and positions from satellite imagery; planting and walls from the Innovation Centre's video.
+const FOUNTAIN=[-23.6,15.5];
+function techPark(){
+  const[cx,cz]=FOUNTAIN,F=new Fr(cx,cz,WEST);
+  const kite=[[-27.6,12.2],[-23.8,9.7],[-20.9,11.3],[-21.1,17.2],[-22.2,19.3],[-24.4,21],[-27.6,17.6]],pool=[[-25.7,14.6],[-23,12.4],[-21.5,12.4],[-21.7,17],[-22.8,18.9],[-25.7,15.9]];
+  const lawn=[[-33.2,-5.4],[-21.4,-4.2],[-22.3,9.2],[-23.8,9.7],[-27.6,12.2],[-27.6,17.6],[-30.2,19.4],[-30.2,20.8],[-37.6,20.4],[-35.6,12],[-34.3,2]],bed=[[-30.2,19.4],[-27.6,17.6],[-24.4,21],[-25.6,22],[-30.2,21.6]];
+  // drive along the building, under the canopy, and out to the avenue
+  patch([[-22.3,9.4],[-21.2,-3],[-34.6,-5.2],[-34,-12.4],[-11,-10.6],[-12.2,-3],[-13.3,9],[-15.2,27.5],[-15.6,29.6],[-23.6,29.6],[-24.2,21.4],[-22,19.6],[-20.8,17.2],[-20.7,11]],.05,M.asphalt);
+  patch(lawn,.12,M.lawn);lowWall(lawn,.32,.26,M.stone);
+  patch(kite,.2,M.lawn);lowWall(kite,.6,.34,M.stone);
+  patch(bed,.34,M.soil);lowWall(bed,.5,.3,M.stone);
+  // pool with a round two-bowl fountain
+  patch(pool,.42,M.pool);lowWall(pool,.55,.28,M.white);
+  F.cyl(M.stone,0,.4,0,1.05,.8);F.cyl(M.white,0,.85,0,1.2,.14);F.cyl(M.pool,0,.93,0,1.05,.03);F.cyl(M.white,0,1.35,0,.17,.95);F.cyl(M.white,0,1.85,0,.62,.12);F.cyl(M.pool,0,1.92,0,.52,.03);
+  lightsAt.push([cx,cz,2.4]);
+  // palm clumps in round beds, clipped bushes and flowers
+  for(const[x,z]of[[-28.2,-.6],[-28.4,6.4]]){disk([x,z],1.8,M.soil,.2);lowWall(ngon(x,z,1.8,18),.34,.2,M.white);for(let i=0;i<5;i++)palms.push([x+cos(i*1.26)*.8,z+sin(i*1.26)*.8,.52+.09*(i%3)])}
+  for(const[x,z,s]of[[-28.9,20.6,1.5],[-26.1,20.9,1.1],[-22.4,11.6,1],[-33,16.8,1.2],[-32,-3.6,1.3]])shrubs.push([x,z,s,.2]);
+  for(let i=0;i<34;i++){const x=rr(-30,-25.4),z=rr(18.6,21.8);if(inPoly(x,z,bed)){shrubs.push([x,z,rr(.35,.6),.25]);blooms.push([x+.2,z,.75])}}
+  for(let i=0;i<13;i++){const z=-3.2+i*.95;shrubs.push([-22.4-z*.075,z,rr(.5,.75),.1])}
+  trees.push([-33.4,11.6,.85],[-32.2,2.2,.7]);for(const[x,z]of[[-15,12],[-15.5,20],[-16,27],[-13,-8]])keepOut.push([x,z,8.5]);
+  zones.push([new Fr(-26,9,EAST),16,11],[new Fr(-23,-8.5,EAST),4.5,14],[new Fr(-20,27,EAST),5,7],[new Fr(-21,38.6,EAST),5,4]);
+  place('Tech Park fountain','Fountain garden in front of the K.R. Innovation Centre, beside the Cafeteria road.',cx,cz,4,{a:SOUTH-.75,d:21,e:.36,t:1.7,o:.05});
+}
+
 /* ---------- the campus ---------- */
 function buildCampus(){
   const B=OSM.b;
@@ -296,7 +329,7 @@ function buildCampus(){
   // Department blocks. Names from the pins in the college's 2024 campus video. EEE and Mechanical are missing on OpenStreetMap, so they are traced from satellite imagery.
   B.EEE=[[-143.4,109.4],[-55.1,119.5],[-56.4,132],[-74.5,130.5],[-75.2,136],[-64.2,137.2],[-65.4,149.6],[-98.4,146],[-134.6,142.9],[-135.8,159.9],[-148.8,158.6],[-144.4,118]];
   const dept=(id,o,ent,name,note,view={})=>{const f=new Fr(ent[0],ent[1],ent[2]),fl=o.floors||3,fh=o.fh||3.7;
-    const H=building({poly:o.poly||B[id],style:'ribbon',...o,gaps:[[f.x,f.z,(ent[4]||9)/2+.6]]});entrance(f,ent[4]||9,H+(ent[5]??1.6),ent[3],{...(ent[3].length>8&&ent[4]<9?{size:.85}:{}),...o.e});
+    const H=building({poly:o.poly||B[id],style:'ribbon',...o,gaps:[[f.x,f.z,(ent[4]||9)/2+.6]]});entrance(f,ent[4]||9,H+(ent[5]??1.6),ent[3],{...(ent[3].length>8&&ent[4]<9?{size:.85}:{}),...(view.pd?{pd:view.pd,pw:view.pw,wall:view.wall||M.white}:{}),...o.e});
     const c=mid(B[id]);place(name,note,c[0],c[1],H+5,{a:f.a,d:78,...view});return[f,H,c]};
   {const[,H]=dept(334,{},[-94.8,10.4,SOUTH,'IT'],'Information Technology','Department started in 2001.');solarField(new Fr(-73,1,SOUTH),H,28,9);solarField(new Fr(-117,-4,SOUTH),H,24,9)}
 
@@ -346,7 +379,14 @@ function buildCampus(){
     {const q=new Fr(-267.8,-228,EAST);slab(q,0,0,32,20,M.clay,.05);zones.push([q,16,10])}
     place('Mechanical Engineering','Department started in 1984. Two-storey U-shaped block with the CAD, CNC, metrology, dynamics and hydraulics labs.',f.at(0,2)[0],f.at(0,2)[1],T+3,{a:EAST,d:74,e:.46,t:3,o:.5});
   }
-  {dept(332,{floors:2,fh:3.9,style:'square'},[-24.15,38.05,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60});const H=dept(331,{floors:3,fh:4,style:'square'},[-20.6,2.6,WEST,'K.R. INNOVATION CENTRE',11,3.2],'K.R. Innovation Centre','Innovation and incubation block, marked R&D and Placements in the college video.',{e:.3})[1];void H}
+  // Cafeteria and K.R. Innovation Centre (Tech Park). The mapped outlines include the one-storey entrance canopies, so those corners are dropped.
+  {
+    const cut=(id,k)=>B[id].filter(q=>!k.includes(q[0]));
+    dept(332,{floors:2,fh:3.9,style:'square',poly:cut(332,[-24.4,-23.9])},[-18,38.65,WEST,'CAFETERIA',7,1.4],'Cafeteria','College canteen with more than 320 seats.',{e:.3,d:60,pd:5.2,pw:6.4});
+    const[f]=dept(331,{floors:3,fh:4,style:'square',poly:cut(331,[-19.6,-18.4]),e:{color:'#ffffff',bg:'#2c44a0',size:.95}},[-12.85,2.95,WEST,'K.R. INNOVATION CENTRE',11,1.6],'K.R. Innovation Centre','The Tech Park: innovation centre and business incubator, with a fountain garden in front.',{e:.3,wall:M.cream,pd:5,pw:10.6});
+    signboard(f,['NEC BUSINESS INCUBATOR'],0,8.1,1.6,7.4,.9,.52);signboard(f,['K.R. INNOVATION CENTRE'],0,4.15,6.62,8.6,.7,.42);
+    techPark();
+  }
   // AI & DS: entrance copied from the department's 2025 photo (blue board on a canopy, open stair bay, pink piers).
   // Outline traced from Google satellite imagery and fitted to OpenStreetMap. Two floors: its shadow matches the two-storey Mechanical block.
   // The door is mid-way along the north side: GPS stamps on the department's photos, and the porch roof visible from above.
@@ -670,7 +710,7 @@ function buildFlags(){for(const[x,z,a,h,c,s]of flags){const f=new Fr(x,z,a);f.cy
   const m=surf(c,{rough:.8,vary:.05,bump:.001,side:THREE.DoubleSide,vert:`float fx=position.x;transformed.z+=sin(fx*4.5-uTime*4.+${rr(0,6).toFixed(2)})*.16*fx;transformed.y-=fx*fx*.16;`}),o=addMesh(g,m);o.position.set(x,h-.55*s,z);o.rotation.y=a+.5}}
 let pools;const lampPts=[],bulbs=[];
 function buildLamps(){
-  campusPaths.forEach(p=>{for(let s=12,i=0;s<p.L;s+=26,i++){const o=i%2?4.6:-4.6,q=p.at(s,o);if(roadD(q[0],q[1])<4||solids.some(b=>inPoly(q[0],q[1],b.poly)))continue;const f=new Fr(q[0],q[1],q[2]+(o>0?-PI/2:PI/2)*-1);
+  campusPaths.forEach(p=>{for(let s=12,i=0;s<p.L;s+=26,i++){const o=i%2?4.6:-4.6,q=p.at(s,o);if(roadD(q[0],q[1])<4||zones.some(([f,w,d])=>{const x=q[0]-f.x,z=q[1]-f.z;return abs(x*f.rx+z*f.rz)<w&&abs(x*f.ox+z*f.oz)<d})||solids.some(b=>inPoly(q[0],q[1],b.poly)))continue;const f=new Fr(q[0],q[1],q[2]+(o>0?-PI/2:PI/2)*-1);
     f.cyl(M.steel,0,3,0,.06,6);const d=o>0?-1:1,c=p.at(s,o*.72);put(boxes,M.steel,(q[0]+c[0])/2,5.95,(q[1]+c[1])/2,q[2],0,0,abs(o)*.3,.06,.06);put(boxes,M.lamp,c[0],5.9,c[1],q[2],0,0,.75,.1,.3);void d;lampPts.push([c[0],c[1],5.6])}});
   for(const l of lightsAt)lampPts.push(l);
   const g=new THREE.PlaneGeometry(1,1);g.rotateX(-PI/2);
@@ -761,6 +801,8 @@ sz=(.13+.09*q.w)*smoothstep(1.5,9.,distance(p,uCam));vC=q.z<.4?vec3(1.,.78,.16):
   {frag:'vec2 c=gl_PointCoord-.5;c=mat2(cos(vR),-sin(vR),sin(vR),cos(vR))*c;c.y*=1.5+sin(vR*.7);if(length(c)>.42||vA<.05)discard;gl_FragColor=vec4(uC*vC*(1.-length(c)*.6),vA);'});
   // fountain jets
   const jets=[-4.5,-1.5,1.5,4.5].map(x=>gate.at(x,6.2));points(420,i=>{const j=jets[i%4];return[[j[0],.6,j[1]],[R(),R()*6.28,R(),R()]]},`float t=fract(uTime*.75+q.x);float a=1.35*t;p.xz+=vec2(cos(q.y),sin(q.y))*q.z*.38*a;p.y+=4.6*a-3.45*a*a;sz=.10+.10*t;vA=.75*(1.-t*.5);`,{color:0xe9f7ff});
+  // Tech Park fountain: a tall centre jet and a ring falling into the pool
+  points(300,i=>[[FOUNTAIN[0],1.95,FOUNTAIN[1]],[R(),R()*6.28,i%3?R()*.3+.7:R()*.12,R()]],`float t=fract(uTime*.7+q.x);float a=1.3*t;p.xz+=vec2(cos(q.y),sin(q.y))*q.z*1.15*a;p.y+=mix(4.2,2.7,step(.5,q.z))*a-3.3*a*a;p.y=max(p.y,.45);sz=.09+.09*t;vA=.75*(1.-t*.5);`,{color:0xe9f7ff});
   // mist at the foot of the cascade
   points(60,()=>{const p=gate.at(rr(-6,6),4.4);return[[p[0],.6,p[1]],[R(),R(),R(),R()]]},`float t=fract(uTime*.16+q.x);p+=vec3(sin(q.y*6.)*t,t*1.1,cos(q.y*6.)*t);sz=1.1+t*1.6;vA=.13*sin(t*3.14);`,{color:0xffffff});
   // steam from the hostel kitchen
@@ -797,7 +839,7 @@ function setMode(m){if(m===mode&&m!=='tour')return;const old=mode;mode=m;fly=nul
   if(m==='walk'){const p=new Fr(-32,-74,EAST).at(9,34);camera.position.set(p[0],1.7,p[1]);yaw=EAST;pitch=.09;camera.near=.1;caption('Walk',touch?'Hold the arrows to move, drag to look':'W A S D or arrow keys to move, drag to look, Shift to run');setTimeout(()=>mode==='walk'&&caption(),6000)}
   else{camera.near=.4;if(old==='walk'){const d=new THREE.Vector3();camera.getWorldDirection(d);orbit.target.copy(camera.position).addScaledVector(d,20);orbit.target.y=2;camera.position.y=6}}
   camera.updateProjectionMatrix();if(m==='tour'){tourI=0;tourT=0;tourStep()}}
-const tourList=()=>['Entrance garden','Main block','Central Library','Auditorium','Mechanical Engineering','Civil Engineering','Autonomous Block','Admin Block','Basketball court','Information Technology','K.R. Innovation Centre','Cafeteria','Computer Science (CSE)','Electrical and Electronics','AI and Data Science','Electronics and Communication','Library playground','Main playground','Practice ground','Volleyball court','Tennis court','Hockey field','Gents Hostel I','Ladies Hostel'].map(n=>places.find(p=>p.name===n));
+const tourList=()=>['Entrance garden','Main block','Central Library','Auditorium','Mechanical Engineering','Civil Engineering','Autonomous Block','Admin Block','Basketball court','Information Technology','K.R. Innovation Centre','Tech Park fountain','Cafeteria','Computer Science (CSE)','Electrical and Electronics','AI and Data Science','Electronics and Communication','Library playground','Main playground','Practice ground','Volleyball court','Tennis court','Hockey field','Gents Hostel I','Ladies Hostel'].map(n=>places.find(p=>p.name===n));
 function tourStep(){const l=tourList();if(tourI>=l.length){setMode('fly');return}const p=l[tourI++];goTo(p);tourT=0;caption(p.name,p.note)}
 function caption(a='',b=''){const c=$('cap');if(a){c.children[0].textContent=a;c.children[1].textContent=b}c.style.opacity=a?1:0}
 const blocked=(x,z)=>solids.some(s=>(inPoly(x,z,s.poly)&&!(s.hole&&inPoly(x,z,s.hole)))||polyD(x,z,s.poly)<.6);
