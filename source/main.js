@@ -268,9 +268,30 @@ function techPark(){
   place('Tech Park fountain','Fountain garden in front of the K.R. Innovation Centre, facing the entrance.',cx,cz,4,{a:WEST+.12,d:19,e:.27,t:2.4,o:0});
 }
 
+// Campus petrol bunk: right of AI & DS as you face it, behind ECE. A student gave the location; the paved yard, room, tank pit and
+// small raised pump roof are traced from Google satellite imagery. The pump, colours and heights are typical, not measured.
+function petrolBunk(){
+  const a=-.08,yard=[[-279.7,87.6],[-279.7,82.3],[-277.7,79.3],[-277.3,75.7],[-272.6,75.7],[-265.0,77.4],[-263.1,85.3],[-266.5,89.1]];patch(yard,.07,M.stone);
+  patch([[-266.5,89.1],[-263.1,85.3],[-259.0,82.7],[-252.2,82.7],[-252.2,96.8],[-269.2,96.5]],.05,M.asphalt);                       // concrete turn where the road ends
+  ribbon([[-254.5,86],[-254,92],[-250.5,96.6],[-240,97.4],[-215,98.4],[-185.2,99.5]],4.6,.055,M.asphalt);                 // lane south of ECE to the AI & DS door
+  // room
+  const r=new Fr(-274.7,73.3,a);r.box(M.white,0,1.6,0,4.4,3.2,4.8);r.box(M.grey,0,3.3,0,4.9,.18,5.3);r.box(M.blue,0,.25,0,4.5,.5,4.9);
+  r.box(M.dark,-1,1.1,2.42,1,2.1,.08);r.box(M.glass,1,1.7,2.43,1.4,1,.06,0,0,1);sign(r,'PETROL BUNK',0,2.75,2.44,.42,'#24358c',{depth:2});
+  // pump under its raised roof
+  const p=new Fr(-267.0,79.1,a);p.box(M.kerb,0,.12,0,1.3,.24,3.2);p.box(M.white,0,3.3,0,2.7,.2,4.2);for(const s of[-1,1]){p.box(M.blue,s*1.36,3.3,0,.08,.36,4.3);p.box(M.blue,0,3.3,s*2.12,2.8,.36,.08);p.box(M.steel,0,1.7,s*1.35,.14,3.2,.14)}
+  p.box(M.white,0,1.05,0,.75,1.6,1);p.box(M.blue,0,1.95,0,.82,.25,1.08);for(const s of[-1,1]){p.box(M.dark,s*.39,1.45,0,.04,.4,.6);p.box(M.dark,s*.42,.95,.32,.08,.5,.1)}p.box(M.lamp,0,3.17,0,.3,.05,1.4);
+  lightsAt.push([...p.at(0,0),3]);
+  // underground tank pit with two round covers
+  const k=new Fr(-276.0,82.6,a);k.box(M.kerb,0,.16,0,3.3,.2,5.8);k.box(M.grey,0,.2,0,2.8,.2,5.3);for(const s of[-1,1])k.cyl(M.steel,0,.36,s*1.4,.95,.14);
+  for(const[x,z,s]of [[-279.0,68.0,0.8],[-273.0,66.3,0.75],[-265.6,69.1,0.85],[-282.4,72.5,0.8],[-282.4,80.8,0.85],[-259.7,76.3,1],[-261.6,89.5,0.62],[-273.6,90.2,0.5]])trees.push([x,z,s]);
+  parked.push(['bus',-256.5,88.5,PI+.05]);
+  zones.push([new Fr(-272.2,80.8,0),9,11]);keepOut.push([-259,90,8],[-240,97.4,3],[-228,98,3],[-216,98.4,3],[-204,98.8,3]);
+  place('Petrol bunk','Small petrol bunk on the campus, behind ECE and to the right as you face AI & DS.',-271,79,6,{a:.02,d:25,e:.66,t:1,o:0});
+}
+
 /* ---------- the campus ---------- */
 function buildCampus(){
-  const B=OSM.b;
+  const B=OSM.b;petrolBunk();
   // Main block, C-shaped around the library court. The mapped porch corners are replaced by a modelled porch.
   {
     const o=B[335],poly=o.filter((_,i)=>i!==14&&i!==15),a=o[13],b=o[16],f=new Fr((a[0]+b[0])/2,(a[1]+b[1])/2,EAST);
@@ -410,7 +431,8 @@ function buildCampus(){
     f.box(M.dark,0,1.6,.2,4.6,3,.12);f.box(M.glass,0,1.7,.28,3.4,2.6,.06,0,0,1.5);f.box(M.blue,3.7,1.9,2.34,.6,.9,.05);f.box(M.white,4.45,1.9,2.34,.6,.9,.05);
     for(let i=0;i<3;i++)f.box(M.stone,0,.1+i*.15,3.4-i*.5,5,.16,1.6);
     f.box(M.lamp,0,3.04,3,1.6,.08,.3);lightsAt.push([...f.at(0,3.2),2.7]);
-    slab(f,0,8,14,8,M.paver,.09);slab(f,-9.4,11,5.2,3,M.paver,.09);for(const s of[-1,1]){f.box(M.lawn,s*8.6,.12,7,4,.2,5);for(let i=0;i<8;i++)shrubs.push([...f.at(s*8.6+rr(-1.6,1.6),7+rr(-2,2)),rr(.4,.65),.8])}
+    slab(f,0,8,14,8,M.paver,.09);slab(f,-9.4,11,5.2,3,M.paver,.09);for(const[s,z,d]of[[-1,7,5],[1,2.9,2.6]]){f.box(M.lawn,s*8.6,.12,z,4,.2,d);for(let i=0;i<8;i++)shrubs.push([...f.at(s*8.6+rr(-1.6,1.6),z+rr(-.4,.4)*d),rr(.4,.65),.8])}   // the west bed is short: the lane to the petrol bunk passes it
+   
     keepOut.push([...f.at(0,8),10],[...f.at(-10,12),7],[...f.at(-14,22),9],[...f.at(-18,34),8]);
     place('AI and Data Science','B.Tech department opened in 2022, with AI, deep learning and data analytics labs. Two-storey H-shaped block between ECE and EEE.',f.x,f.z,T+3,{a:f.a,d:42,e:.62,t:3,o:-.5});
   }
