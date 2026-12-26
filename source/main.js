@@ -16,6 +16,7 @@ OSM.campus.push(
   [[-162.3,94],[-157.5,96.2],[-150,97],[-143,97.7],[-84.3,104.4],[-56,107.6],[-46.6,108.4]],   // AI & DS, along the front of EEE, to the CSE side
   [[-46.5,25.2],[-44.6,32],[-44.3,40],[-45.4,75],[-46.6,108.4],[-47.6,119]],
   [[-46.5,25.2],[-33,25.9],[-20.5,27]],                                    // Cafeteria road, south of the Tech Park garden
+  [[-78,-121.2],[-105,-123.3],[-133,-125.7],[-178.4,-129.4],[-201,-131.6],[-233.6,-134]],   // front of Civil, between it and the Library, to the west road
   [[-27.6,26.3],[-28.6,31],[-28.7,45]]);                                   // its turn along the Cafeteria porch
 // The bend by the IT block, moved about 4 m south to the paving visible in satellite imagery.
 OSM.campus.find(p=>p[1][0]===-52.2).splice(1,3,[-120,21.4],[-90,23.4],[-58,25.8],[-46.5,25.2],[-43.4,20.6],[-41.4,14.5],[-39.6,5]);                              // cafeteria junction down to the CSE forecourt
@@ -359,7 +360,7 @@ function buildCampus(){
   }
   // Civil: two floors around a long east-west court, joined to the west wing. Floors from its shadow, court and door bay from satellite imagery
   {const hole=[[-151.3,-161],[-124.9,-157.3],[-126.6,-148.9],[-151.9,-151.5]],o={floors:2,fh:3.9};
-   const[,H]=dept(337,{...o,hole,style:'main',inner:'ribbon'},[-140.4,-134.9,SOUTH,'CIVIL'],'Civil Engineering','Department started in 2012. Two storeys around a long green court.',{e:.5,d:86});
+   const[,H]=dept(337,{...o,hole,style:'main',inner:'ribbon',e:{proud:.6,pd:2.6}},[-140.4,-134.9,SOUTH,'CIVIL'],'Civil Engineering','Department started in 2012. Two storeys around a long green court.',{e:.5,d:86});
    building({poly:[[-170.5,-175.6],[-156.5,-174.4],[-159,-149],[-162,-149.3],[-161.8,-154.3],[-172.2,-155.2]],...o,style:'main',tanks:0});
    roofRoom(-154,-156.8,H,5,10.5);roofRoom(-121,-153.8,H,7.5,10.5)}
   // Mechanical: missing on OpenStreetMap. Position from the MECH pin in the college video, outline traced from satellite imagery,
@@ -566,12 +567,12 @@ function buildCampus(){
     const h=new Fr(-270,23.5,EAST);ground(h,52,20);lines(h,0,0,42,18);h.box(M.line,0,.1,0,.1,.03,18);for(const s of[-1,1])goal(h,s*21,0,3,2,s);
     place('Practice ground','Clay pitch with two small goals, east of the main playground.',h.x,h.z,5,{d:62,e:.5});
     // the college also lists these courts; imagery shows the open ground but not their lines
-    const u=new Fr(-197,-91,EAST);ground(u,72,48);slab(u,-2,27,70,2.2,M.paver,.07);
-    for(const x of[-20,8]){lines(u,x,12,24,12);net(u,x,12,12.6,1.8,.8)}                // ball badminton
+    const u=new Fr(-197,-91,EAST);slab(u,-1.6,0,68.8,48,M.clay,.05);zones.push([new Fr(...u.at(-1.6,0),EAST),35.4,25.5]);slab(u,-2,27,70,2.2,M.paver,.07);
+    for(const x of[-21.5,6]){lines(u,x,12,24,12);net(u,x,12,12.6,1.8,.8)}                // ball badminton
     lines(u,-24,-11,18,9);net(u,-24,-11,9.6,2.43,1);                                 // second volleyball court
     lines(u,-2,-11,18.3,12.2);net(u,-2,-11,12.8,2.2,.9);                             // throwball
     lines(u,20,-11,12.5,15);u.box(M.line,20,.1,-11,.1,.03,15);                       // kabaddi
-    lines(u,28,12,12.2,5.5);net(u,28,12,6.1,1.83,.6);                                // tennikoit
+    lines(u,25.4,12,12.2,5.5);net(u,25.4,12,6.1,1.83,.6);                                // tennikoit
     place('Library playground','Open ground behind the library. Ball badminton, volleyball, throwball, kabaddi and tennikoit courts are placed here by estimate.',u.x,u.z,6,{d:78,e:.55});
     slab(new Fr(-105,60,EAST),0,0,26,46,M.clay,.05);zones.push([new Fr(-105,60,EAST),12,22]);
     const t=new Fr(-412,-170,EAST);t.cyl(M.white,0,15,0,4,5);for(const a of[-1,1])for(const b of[-1,1])t.box(M.white,a*2.4,6.4,b*2.4,.5,12.8,.5);keepOut.push([t.x,t.z,7]);
