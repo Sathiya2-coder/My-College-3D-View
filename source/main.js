@@ -6,6 +6,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Water} from 'three/addons/objects/Water.js';
+import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* Units are metres. x = east, z = south, y = up.
@@ -27,7 +28,7 @@ const clamp=(v,a,b)=>min(b,max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,v)=>{v=
 let seed=1984;const R=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const rr=(a,b)=>a+R()*(b-a),pick=a=>a[floor(R()*a.length)];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touch=matchMedia('(pointer:coarse)').matches;
-let steps=0;const step=async t=>{$('step').textContent=t;introLight(++steps/6);await new Promise(r=>setTimeout(r,20))};
+let steps=0;const step=async t=>{$('step').textContent=t;introLight(++steps/7);await new Promise(r=>setTimeout(r,20))};
 
 /* ---------- renderer ---------- */
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
@@ -40,11 +41,11 @@ const U={time:{value:0},glow:{value:0},pbr:{value:1},noise:{value:null}};
 
 /* ---------- textures drawn in code ---------- */
 function noiseTexture(){ // tileable, one octave set per channel
-  const n=256,d=new Uint8Array(n*n*4);
+  const n=1024,d=new Uint8Array(n*n*4);
   [4,16,48,128].forEach((f,c)=>{
     const g=Array.from({length:f*f},R);
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-      const u=x/n*f,v=y/n*f,i=floor(u),j=floor(v),a=u-i,b=v-j,s=a*a*(3-2*a),t=b*b*(3-2*b),G=(p,q)=>g[(q%f)*f+p%f];
+      const u=x/n*f,v=y/n*f,i=floor(u),j=floor(v),a=u-i,b=v-j,s=a*a*a*(a*(a*6-15)+10),t=b*b*b*(b*(b*6-15)+10),G=(p,q)=>g[(q%f)*f+p%f];
       d[(y*n+x)*4+c]=255*lerp(lerp(G(i,j),G(i+1,j),s),lerp(G(i,j+1),G(i+1,j+1),s),t);
     }});
   const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=true;
@@ -79,8 +80,9 @@ vWP=(modelMatrix*wq).xyz;`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vWP;varying vec2 vQ;uniform float uTime,uPbr,uGlow;uniform sampler2D uNoise;float hgt;vec3 glow;`+(inst.includes('varying')?inst.match(/varying[^;]+;/g).join(''):''))
       .replace('#include <color_fragment>',`#include <color_fragment>
-vec3 gN=normalize(cross(dFdx(vWP),dFdy(vWP)));
+vec3 gN=normalize((vec4(normalize(vNormal),0.)*viewMatrix).xyz);
 vec2 w=abs(gN.y)>.6?vWP.xz:vec2(abs(gN.x)>abs(gN.z)?vWP.z:vWP.x,vWP.y);
+vec2 fw2=fwidth(w);float fw=max(fw2.x,fw2.y);   // metres per pixel: fine patterns fade out before they can flicker
 vec4 n1=texture2D(uNoise,w*${scale.toFixed(4)}),n2=texture2D(uNoise,w*${(scale*.13).toFixed(5)}+.37);
 hgt=n1.b*.45+n1.a*.35+n1.g*.2;glow=vec3(0.);float rg=0.;
 diffuseColor.rgb*=1.+uPbr*${vary.toFixed(3)}*((hgt-.5)*.9+(n2.g-.5)*.9+(n2.r-.5)*.5);
@@ -91,7 +93,7 @@ roughnessFactor=mix(.7,clamp(roughnessFactor+(n1.g-.5)*.3+rg,.04,1.),uPbr);`)
 metalnessFactor*=uPbr;`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 {vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition),r1=cross(b,normal),r2=cross(normal,a);float d=dot(a,r1);
-vec3 g=sign(d)*(dFdx(hgt)*r1+dFdy(hgt)*r2);normal=normalize(abs(d)*normal+uPbr*${bump.toFixed(4)}*g+1e-9);}`)
+vec3 g=sign(d)*(dFdx(hgt)*r1+dFdy(hgt)*r2);normal=normalize(abs(d)*normal+uPbr*(1.-smoothstep(.05,.25,fw))*${bump.toFixed(4)}*g+1e-9);}`)
       .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 totalEmissiveRadiance+=glow;`);
   };
@@ -99,27 +101,27 @@ totalEmissiveRadiance+=glow;`);
 }
 const rainStreak='float st=texture2D(uNoise,vec2(w.x*.35,w.y*.02)).g;if(abs(gN.y)<.5)diffuseColor.rgb*=1.-uPbr*.22*smoothstep(.55,.9,st);';
 const M={
-  cream:surf(0xf3e6c8,{vary:.16,extra:rainStreak}),
-  white:surf(0xf5f1e8,{vary:.14,extra:rainStreak}),
-  pink:surf(0xdfb0b5,{vary:.16,extra:rainStreak}),
-  grey:surf(0xa9a9b8,{vary:.14,extra:rainStreak}),
-  roof:surf(0xb08672,{vary:.5,bump:.03,extra:'vec2 rt=abs(fract(w*1.2)-.5);float rl=smoothstep(.46,.5,max(rt.x,rt.y));diffuseColor.rgb*=1.-.25*rl;'}),
-  tile:surf(0xc4574c,{rough:.7,extra:'float rb=abs(fract(vWP.y*4.)-.5)*2.;hgt=rb;diffuseColor.rgb*=.72+.4*rb;',bump:.06}),
+  cream:surf(0xf3e6c8,{vary:.16,bump:.008,extra:rainStreak}),
+  white:surf(0xf5f1e8,{vary:.14,bump:.008,extra:rainStreak}),
+  pink:surf(0xdfb0b5,{vary:.16,bump:.008,extra:rainStreak}),
+  grey:surf(0xa9a9b8,{vary:.14,bump:.008,extra:rainStreak}),
+  roof:surf(0xb08672,{vary:.5,bump:.03,extra:'vec2 rt=abs(fract(w*1.2)-.5);float rl=smoothstep(.46,.5,max(rt.x,rt.y))*(1.-smoothstep(.06,.3,fw));diffuseColor.rgb*=1.-.25*rl;'}),
+  tile:surf(0xc4574c,{rough:.7,extra:'float rb=mix(abs(fract(vWP.y*4.)-.5)*2.,.5,smoothstep(.12,.5,fwidth(vWP.y*4.)));hgt=rb;diffuseColor.rgb*=.72+.4*rb;',bump:.06}),
   dark:surf(0x2c2a2c,{rough:.7}),
-  stone:surf(0x9b968c,{vary:.7,bump:.09,scale:.3,extra:'vec2 bk=vec2(w.x*1.3+floor(w.y*3.)*.5,w.y*3.);vec2 bf=abs(fract(bk)-.5);float bl=smoothstep(.42,.5,max(bf.x,bf.y));diffuseColor.rgb*=1.-.45*bl;hgt-=bl*.6;'}),
+  stone:surf(0x9b968c,{vary:.7,bump:.09,scale:.3,extra:'vec2 bk=vec2(w.x*1.3+floor(w.y*3.)*.5,w.y*3.);vec2 bf=abs(fract(bk)-.5);float bl=smoothstep(.42,.5,max(bf.x,bf.y))*(1.-smoothstep(.03,.15,fw));diffuseColor.rgb*=1.-.45*bl;hgt-=bl*.6;'}),
   granite:surf(0x1b1d22,{rough:.22,vary:.5,bump:.002}),
   cascade:surf(0x23303a,{rough:.12,vary:.3,bump:.05,extra:'float fl=texture2D(uNoise,vec2(w.x*.22,vWP.y*.35+uTime*.35)).b;float f2=texture2D(uNoise,vec2(w.x*.5,vWP.y*.5+uTime*.6)).a;hgt=fl+f2*.5;diffuseColor.rgb+=vec3(.30,.38,.43)*smoothstep(.55,1.2,fl+f2*.35);'}),
   gold:surf(0xd9a441,{rough:.26,metal:1,vary:.1,bump:.002}),
   steel:surf(0x9aa0a6,{rough:.35,metal:.9,vary:.1,bump:.002}),
   wood:surf(0x6e4a2e,{rough:.75,vary:.3,extra:'float gr=texture2D(uNoise,vec2(w.x*.9,w.y*.06)).b;diffuseColor.rgb*=.7+.6*gr;hgt=gr;'}),
   asphalt:surf(0x716c66,{rough:.92,vary:.45,bump:.02,scale:.5}),
-  paver:surf(0xb7a596,{rough:.9,vary:.3,bump:.03,scale:.4,extra:'vec2 pk=vec2(w.x*2.+floor(w.y*4.)*.5,w.y*4.);vec2 pf=abs(fract(pk)-.5);float pl=smoothstep(.42,.5,max(pf.x,pf.y))*smoothstep(130.,30.,distance(cameraPosition,vWP));diffuseColor.rgb*=1.-.35*pl;hgt-=pl*.5;'}),
+  paver:surf(0xb7a596,{rough:.9,vary:.3,bump:.03,scale:.4,extra:'vec2 pk=vec2(w.x*2.+floor(w.y*4.)*.5,w.y*4.);vec2 pf=abs(fract(pk)-.5);float pl=smoothstep(.42,.5,max(pf.x,pf.y))*smoothstep(130.,30.,distance(cameraPosition,vWP))*(1.-smoothstep(.025,.12,fw));diffuseColor.rgb*=1.-.35*pl;hgt-=pl*.5;'}),
   line:surf(0xf2efe6,{vary:.3}),kerb:surf(0xd9d2c4,{vary:.3}),
   lawn:surf(0x5d8a35,{rough:.95,vary:.7,bump:.09,scale:.5}),
   clay:surf(0xb8693f,{rough:.95,vary:.4,bump:.03,scale:.25}),
   track:surf(0x95502f,{rough:.95,vary:.4,bump:.03,scale:.25}),
   court:surf(0x8fa56a,{rough:.8,vary:.15}),slate:surf(0x62668c,{rough:.75,vary:.15}),key:surf(0xc4524a,{rough:.75,vary:.15}),
-  solar:surf(0x16305f,{rough:.16,metal:.35,vary:.1,bump:.001,extra:'vec2 sg=abs(fract(vQ*vec2(6.,3.))-.5);diffuseColor.rgb+=vec3(.28)*smoothstep(.45,.5,max(sg.x,sg.y));'}),
+  solar:surf(0x16305f,{rough:.16,metal:.35,vary:.1,bump:.001,extra:'vec2 sg=abs(fract(vQ*vec2(6.,3.))-.5);diffuseColor.rgb+=vec3(.28)*smoothstep(.45,.5,max(sg.x,sg.y))*(1.-smoothstep(.1,.5,max(fwidth(vQ.x)*6.,fwidth(vQ.y)*3.)));'}),
   soil:surf(0x5a4231,{vary:.6,bump:.08,scale:.4}),pool:surf(0x3f9fb4,{rough:.06,vary:.12}),
   blue:surf(0x2c44a0,{rough:.5,vary:.1}),yellow:surf(0xf0b51c,{rough:.4,vary:.1}),tank:surf(0x1d1e22,{rough:.5}),
   corridor:surf(0x4b4140,{rough:.95,extra:'glow=vec3(1.,.62,.3)*uGlow*.10;'}),
@@ -127,7 +129,7 @@ const M={
 // Windows: frame, bars and room light are all in the shader; aLit decides who left the light on
 M.glass=surf(0x3a4852,{rough:.1,metal:.1,vary:.1,bump:.001,envMapIntensity:1.5,inst:'attribute float aLit;varying float vLit;',vert:'vLit=aLit;',extra:`
 vec2 q=vQ;float fr=step(.94,max(abs(q.x-.5),abs(q.y-.5))*2.)+step(abs(q.x-.5),.022)+step(abs(q.y-.62),.02);
-float br=step(.80,abs(fract(q.x*8.)-.5)*2.)*smoothstep(140.,50.,distance(cameraPosition,vWP));fr=clamp(fr,0.,1.);
+float br=step(.80,abs(fract(q.x*8.)-.5)*2.)*smoothstep(140.,50.,distance(cameraPosition,vWP))*(1.-smoothstep(.15,.5,fwidth(q.x)*8.));fr=clamp(fr,0.,1.);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.36,.31),max(fr,br*.6));rg=max(fr,br)*.6;
 glow=vec3(1.,.66,.32)*uGlow*step(.001,vLit)*vLit*(1.-fr*.85)*(1.-br*.5)*(.65+.6*q.y);`});
 M.lamp=new THREE.MeshStandardMaterial({color:0xfff2d8,emissive:0xffb35c,emissiveIntensity:0});
@@ -637,7 +639,7 @@ const free=(x,z,r)=>roadD(x,z)>4.4+r*.35&&!keepOut.some(k=>hypot(k[0]-x,k[1]-z)<
 
 /* ---------- plants ---------- */
 function foliage(map,extra={}){
-  const m=new THREE.MeshLambertMaterial({map,alphaTest:.4,side:THREE.DoubleSide,vertexColors:true,...extra});m.customProgramCacheKey=()=>'leaf';
+  const m=new THREE.MeshLambertMaterial({map,alphaTest:.4,alphaToCoverage:true,side:THREE.DoubleSide,vertexColors:true,...extra});m.customProgramCacheKey=()=>'leaf';
   m.onBeforeCompile=s=>{s.uniforms.uTime=U.time;s.uniforms.uSun=sunU;s.uniforms.uAmb=ambU;
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;').replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -752,7 +754,7 @@ function buildLamps(){
   for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffa552,0,34,1.6);scene.add(l);bulbs.push(l)}
 }
 // the four lamps nearest the viewer become real lights; the rest keep a painted pool
-function moveLamps(c){if(fx.glow&&U.glow.value>.01){const s=lampPts.map(l=>[hypot(l[0]-c.x,l[1]-c.z,c.y*.5),l]).sort((a,b)=>a[0]-b[0]),far=s[4][0];bulbs.forEach((b,i)=>{const[d,l]=s[i];b.position.set(l[0],l[2]-.2,l[1]);b.visible=true;b.intensity=46*U.glow.value*clamp((1-d/far)*3,0,1)})}else bulbs.forEach(b=>b.visible=false)}
+function moveLamps(c){if(fx.glow&&U.glow.value>.01){const s=lampPts.map(l=>[hypot(l[0]-c.x,l[1]-c.z,c.y*.5),l]).sort((a,b)=>a[0]-b[0]),far=s[4][0];bulbs.forEach((b,i)=>{const[d,l]=s[i];b.position.set(l[0],l[2]-.2,l[1]);b.intensity=46*U.glow.value*clamp((1-d/far)*3,0,1)})}else bulbs.forEach(b=>b.intensity=0)}   // never hidden: a changed lamp count would rebuild every material and freeze the page
 
 /* ---------- land, town, hills ---------- */
 function buildLand(){
@@ -812,7 +814,7 @@ function bakeSky(){envT=0;const d=skyU.uDisc.value;skyU.uDisc.value=0;const r=pm
 /* ---------- water and particles ---------- */
 let water,still;const parts=[];
 function buildWater(){
-  const n=128,d=new Uint8Array(n*n*4),src=U.noise.value.image.data,H=(x,y)=>{x=(x%n+n)%n;y=(y%n+n)%n;const i=(y*2*256+x*2)*4;return src[i+1]*.6+src[i+2]*.4};
+  const n=128,d=new Uint8Array(n*n*4),src=U.noise.value.image.data,H=(x,y)=>{x=(x%n+n)%n;y=(y%n+n)%n;const i=(y*8*1024+x*8)*4;return src[i+1]*.6+src[i+2]*.4};
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=new THREE.Vector3((H(x-1,y)-H(x+1,y))/60,(H(x,y-1)-H(x,y+1))/60,1).normalize(),i=(y*n+x)*4;d[i]=v.x*127+128;d[i+1]=v.y*127+128;d[i+2]=v.z*127+128;d[i+3]=255}
   const t=new THREE.DataTexture(d,n,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.needsUpdate=true;
   const g=new THREE.PlaneGeometry(12.6,3.9);water=new Water(g,{textureWidth:512,textureHeight:512,waterNormals:t,sunDirection:sunDir,sunColor:0xffffff,waterColor:0x15505c,distortionScale:.5,fog:true});
@@ -851,13 +853,14 @@ fragmentShader:`varying vec2 u;uniform sampler2D tDiffuse;uniform float amt,nigh
 c=mix(vec3(l),c,1.12);c=mix(c,c*c*(3.-2.*c),.32);c+=vec3(-.006,.001,.02)*(1.-smoothstep(0.,.45,l));c*=mix(vec3(1.),vec3(1.05,1.005,.93),smoothstep(.35,.95,l)*(1.-night*.5));
 c*=1.-.26*smoothstep(.45,.95,length((u-.5)*vec2(1.05,.95)*1.25));gl_FragColor=vec4(mix(o,c,amt),1.);}`});
 composer.addPass(new RenderPass(scene,camera));composer.addPass(bloom);composer.addPass(new OutputPass());composer.addPass(grade);
+const fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);   // last touch on edges that are too bright for multisampling
 
 /* ---------- eight switches ---------- */
 const fx={detail:1,pbr:1,inst:1,shadow:1,water:1,glow:1,parts:1,bloom:1};let kit=[];
 const FX=[['detail','Procedural modeling','Pillars, sunshades, windows and bands built by code.',v=>kit.forEach(o=>o.visible=!!v)],
 ['pbr','PBR materials','Rough plaster and stone, polished granite, shiny brass.',v=>U.pbr.value=v],
 ['inst','Instancing','300 students and the highway traffic, drawn in a few calls.',v=>{people.visible=!!v;for(const t in carMesh)carMesh[t][0].visible=!!v}],
-['shadow','Shadow mapping','Soft shadows that follow the sun.',v=>{sun.castShadow=!!v;shadowDirty=true}],
+['shadow','Shadow mapping','Soft shadows that follow the sun.',v=>{sun.shadow.intensity=v;shadowDirty=true}],
 ['water','Water shader','Moving, reflecting water in the entrance pool.',()=>{}],
 ['glow','Emissive lighting','Lamps and lit windows after sunset.',()=>setTime(hour,true)],
 ['parts','Particle systems','Falling petals, fountain spray and kitchen steam.',v=>parts.forEach(p=>p.visible=!!v)],
@@ -900,10 +903,10 @@ function drawTags(){const used=[],W=innerWidth,H=innerHeight;places.map((p,i)=>[
   if(on)used.push([x,y,w]);t.style.opacity=on?1:0;t.style.pointerEvents=on?'auto':'none';t.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`})}
 
 /* ---------- frame loop ---------- */
-const dpr=devicePixelRatio||1,tiers=[[4,min(dpr,1.75)],[2,min(dpr,1.25)],[2,min(dpr,1)],[0,min(dpr,1)],[0,.85],[0,.72]];let tier=touch?2:1,ratio,base;
+const dpr=devicePixelRatio||1,tiers=[[4,min(dpr,2)],[4,min(dpr,1.5)],[2,min(dpr,1.25)],[2,min(dpr,1.1)],[2,min(dpr,1)],[2,min(dpr,.9)]];let tier=1,best=0,ratio,base;
 function quality(t){tier=t;base=tiers[t][1];for(const q of[composer.renderTarget1,composer.renderTarget2])if(q.samples!==tiers[t][0]){q.samples=tiers[t][0];q.dispose()}resize()}
 {const b=bloom.setSize.bind(bloom);bloom.setSize=(w,h)=>b(w>>1,h>>1)}
-function resize(){const w=innerWidth||800,h=innerHeight||600;ratio=min(base,Math.sqrt(5e6/(w*h)));/* 4K and larger: cap the pixels drawn */camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(ratio);renderer.setSize(w,h);composer.setPixelRatio(ratio);composer.setSize(w,h);pxU.value=h*ratio/(2*Math.tan(camera.fov*PI/360))}
+function resize(){const w=innerWidth||800,h=innerHeight||600;ratio=min(base,Math.sqrt(5e6/(w*h)));/* 4K and larger: cap the pixels drawn */camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(ratio);renderer.setSize(w,h);composer.setPixelRatio(ratio);composer.setSize(w,h);fxaa.uniforms.resolution.value.set(1/(w*ratio),1/(h*ratio));pxU.value=h*ratio/(2*Math.tan(camera.fov*PI/360))}
 const L1=new THREE.Vector3(),L2=new THREE.Vector3(),L3=new THREE.Vector3();
 function aimShadow(){ // the shadow map follows the viewer: tight when walking, wide from the air
   let r,c=L1;if(mode==='walk'){camera.getWorldDirection(c);c.y=0;c.normalize().multiplyScalar(45).add(camera.position);r=80}else{c.copy(orbit.target);r=clamp(camera.position.distanceTo(c)*1.05,55,420)}
@@ -924,8 +927,12 @@ function tick(now){
   lightU.value=lerp(1,.22,skyU.uNight.value);sky.position.copy(camera.position);
   // resizing clears the canvas, so this must run before the frame is drawn
   if(camera.position.distanceToSquared(P0)+abs(camera.quaternion.dot(Q0)-1)*50>1e-5){P0.copy(camera.position);Q0.copy(camera.quaternion);rest=0;if(sharp){sharp=false;quality(tier);acc=slow=0}}else rest+=raw;
-  if(!sharp&&rest>.45&&tier>2){const t=tier;quality(2);tier=t;sharp=true}
-  if(!sharp&&frame>30&&raw<1&&!document.hidden){acc+=raw;if(++slow>=40||acc>2.5){const f=acc/slow;if(f>.036&&tier<5)quality(min(5,tier+(f>.06?2:1)));else if(f<.0125&&tier>0&&frame<1500)quality(tier-1);acc=slow=0}}
+  if(!sharp&&rest>.45&&tier>1){const t=tier;quality(1);tier=t;sharp=true}
+  // speed control: judged only on steady frames after the title page, so a single slow frame never lowers the picture
+  if(!sharp&&!intro&&raw<.2&&!document.hidden){acc+=raw;if(++slow>=60||acc>3){const f=acc/slow;
+    if(f>.040&&tier<5){best=tier+1;quality(min(5,tier+(f>.07?2:1)))}else if(f<.0178&&tier>best)quality(tier-1);acc=slow=0}}
+  // near plane follows the view distance: keeps layers such as road paint from flickering through each other
+  const nr=mode==='walk'?.15:clamp(min(camera.position.distanceTo(orbit.target)*.03,camera.position.y*.12),.4,8);if(abs(nr/camera.near-1)>.15){camera.near=nr;camera.updateProjectionMatrix()}
   composer.render(dt);if(frame%2===0)drawTags();
 }
 
@@ -940,8 +947,13 @@ await step('Bringing in students');buildPeople();buildVehicles();buildFlags();bu
   if(m===M.glass)gg.setAttribute('aLit',new THREE.InstancedBufferAttribute(a,1));o.castShadow=m!==M.glass&&m!==M.lamp&&m!==M.line;o.receiveShadow=true;scene.add(o);kit.push(o)})});make(boxes,bg);make(cyls,cg)}
 await step('Filling the fountain');buildWater();buildParticles();scene.add(sky);buildUI();
 quality(tier);addEventListener('resize',resize);
-setTime(19,true);await step('Compiling materials');moveLamps(new THREE.Vector3());await renderer.compileAsync(scene,camera);setTime(17.2,true);moveLamps(new THREE.Vector3());
+setTime(17.2,true);moveLamps(new THREE.Vector3());await step('Compiling materials');
 {const m=places.find(p=>p.name==='Main block');orbit.target.set(-52,2,-88);camera.position.set(92,52,-22);if(camera.aspect<1)camera.position.set(150,100,50);void m;orbit.update()}
+// Compile for the buffer the scene is really drawn into; compiling for the screen would build every shader twice.
+{renderer.setRenderTarget(composer.renderTarget1);const ready=renderer.compileAsync(scene,camera);renderer.setRenderTarget(null);await ready}
+// One full frame behind the title page with nothing culled: all shapes, shadows and effects reach the graphics card now, not on first use.
+await step('Lighting the campus');
+{const cut=[];scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cut.push(o)}});aimShadow();composer.render(0);renderer.getContext().readPixels(0,0,1,1,6408,5121,new Uint8Array(4));cut.forEach(o=>o.frustumCulled=true);shadowDirty=true}
 window.campus={get trace(){return[+(acc/max(1,slow)).toFixed(3),slow,frame,sharp,ratio]},camera,orbit,places,setTime,setMode,goTo,renderer,scene,composer,viewOf,trees,M,quality,get tier(){return tier},get ratio(){return ratio},get mode(){return mode},look(x,y,z,tx,ty,tz){fly=null;camera.position.set(x,y,z);orbit.target.set(tx,ty,tz)}};
 tick(performance.now());
 // the title page stays over the slowly turning campus until the visitor picks a way in
